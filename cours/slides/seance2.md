@@ -863,6 +863,7 @@ Relier chaque puce au cours : record → slide 14, invariants → slide 8, Optio
 
 ## 🛠️ TP — §0 à §2 (50 min)
 
+0. S1 pas finie jusqu'au §4 (`ShellTest` vert) ? **Finissez-la d'abord.**
 1. **Votre** projet ShortLink de la S1 : `mvn test`, puis un commit.
 2. [github.com/mehdi-elke/java-lecture](https://github.com/mehdi-elke/java-lecture) → *Code* → *Download ZIP*, dossier `tp/shortlink/seance2/` :
    `main/` → `src/main/java/shortlink/` ; `test/` **de côté**.
@@ -874,7 +875,7 @@ Relier chaque puce au cours : record → slide 14, invariants → slide 8, Optio
 Durée : 50 min (hors budget du cours)
 Montrer cette slide AVANT la pause : ceux qui veulent téléchargent le ZIP pendant la pause. Le TP démarre au retour.
 Vérifier d'abord que CodesIsValidTest, UrlsIsValidTest et CodesEncodeTest passent : Link en dépend.
-S1 §4 pas finie (open, clicks, delete, list) : ne pas la finir dans l'ancien Shell, elle sera écrite en classes au §4.
+S1 pas finie : la finir d'abord, jusqu'au §4 compris (ShellTest vert, sans @Disabled). La S2 transforme ce code : il doit exister. Les 🔵/🟣 de la S1 sont facultatifs.
 🟣 Alias faits en S1 : @Disabled sur les seuls tests d'alias (§0 de l'énoncé).
 Mini-Redis : faire le point. Si personne ne l'a pris, il disparaît.
 -->

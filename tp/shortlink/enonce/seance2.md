@@ -38,8 +38,7 @@ Les durées sont celles d'un étudiant à l'aise ; si vous découvrez Java, comp
 
 1. Ouvrez votre projet ShortLink. Lancez `mvn test` et faites un commit : c'est votre point de départ.
 2. **Où en êtes-vous de la séance 1 ?**
-   - `CodesIsValidTest`, `UrlsIsValidTest` et `CodesEncodeTest` (§1 à §3 de la S1) doivent passer : la séance 2 s'en sert. Si ce n'est pas le cas, commencez par là.
-   - Les commandes `open`, `clicks`, `delete`, `list` (§4 de la S1) ne sont pas finies ? **Ne les finissez pas dans l'ancien `Shell`.** Vous les écrirez directement sous forme de classes au §4. Suivez quand même chaque étape : elles disent quoi faire dans les deux cas.
+   - **Finissez d'abord la séance 1, jusqu'au §4 compris** : les commandes `open`, `clicks`, `delete`, `list` fonctionnent, et `ShellTest` passe sans `@Disabled`. Les exercices 🔵 et 🟣 de la S1 sont facultatifs. Ensuite seulement, commencez la séance 2 : elle transforme ce code, il doit donc exister et marcher.
    - 🟣 Vous avez fait les alias (S1 §7) ? Mettez `@Disabled` sur les **seuls tests d'alias** : `addWithAnAlias`, `anAliasCannotStealAFutureSequentialCode`, et vos tests de la règle cassée. Pas sur toute la classe : les tests de `Codes.random` restent actifs. Les alias reviennent au §7.
 3. Récupérez les fichiers de la séance 2 : sur [github.com/mehdi-elke/java-lecture](https://github.com/mehdi-elke/java-lecture), **Code → Download ZIP**, puis le dossier `tp/shortlink/seance2/` :
    - copiez les quatre fichiers de `main/` (`Link`, `LinkStore`, `Command`, `CodeCommand`) dans `src/main/java/shortlink/` ;
@@ -48,7 +47,7 @@ Les durées sont celles d'un étudiant à l'aise ; si vous découvrez Java, comp
 
 **`cannot find symbol` sur `Map`, `Optional`, `TreeMap`…** : il manque un `import java.util.…;` en haut du fichier. Dans IntelliJ, cliquez sur le mot en rouge puis Alt+Entrée (⌥⏎ sur Mac) → *Import class*. Vrai pour toute la séance.
 
-**La règle de toute la séance** : vous changez la **structure** du code, pas son **comportement**. Les tests de la séance 1 doivent rester verts après chaque étape. S'ils passent au rouge, revenez en arrière (le dernier commit) plutôt que de chercher longtemps. (Une seule exception, au §4, pour ceux qui n'avaient pas fini la S1 : elle est signalée.) C'est pour cela qu'on commite souvent.
+**La règle de toute la séance** : vous changez la **structure** du code, pas son **comportement**. Les tests de la séance 1 doivent rester verts après chaque étape. S'ils passent au rouge, revenez en arrière (le dernier commit) plutôt que de chercher longtemps. C'est pour cela qu'on commite souvent.
 
 ## 1. 🟢 Un lien, un `record` (20 min)
 
@@ -124,7 +123,6 @@ Puis corrigez chaque méthode qui ne compile plus :
 
 `orElseThrow()` rend le lien, ou lève une exception si l'`Optional` est vide. Ici il ne l'est jamais : le code a été vérifié juste avant.
 
-- Votre §4 de la S1 n'est pas fini : seul `add` change. C'est tout.
 - 🟣 Vous aviez les alias : supprimez la branche alias de `add`, votre `Set` des codes utilisés et la boucle qui saute les codes pris ; `add` n'accepte plus qu'un argument. Tout cela revient, dans `LinkStore`, au §7.
 - Les tests `CodesEncodeTest` et `CodesDecodeTest` utilisent `Shell.FIRST_ID` : gardez la constante dans `Shell`, en écrivant `public static final long FIRST_ID = LinkStore.FIRST_ID;`.
 
@@ -214,7 +212,6 @@ Même modèle que `AddCommand`, une classe par commande, une à la fois :
 
 1. `OpenCommand` : créez la classe, déplacez dans son `run` le travail de votre ancienne méthode `open` **sans la vérification du nombre d'arguments** (`execute` s'en charge). Enregistrez-la dans le constructeur du `Shell`, supprimez son `case` et l'ancienne méthode. Relancez `ShellTest` : les tests de `open` passent toujours.
    - Votre `open` appelait une méthode d'aide du `Shell` (par exemple `checkCode`, suggérée en S1) ? Elle est `private` et reste dans le `Shell` : `cannot find symbol`. Recopiez-la dans la commande, en remplaçant `links.containsKey(code)` par `store.find(code).isPresent()`. Ce doublon disparaît au 🔵 §5.
-   - Votre §4 de la S1 n'était pas fini ? Supprimez le `@Disabled` de `ShellTest` maintenant, et écrivez `run` à partir du tableau du §4 de la S1 : vérifiez le code (`Codes.isValid`, puis `store.find(code)`), puis `return store.click(code).orElseThrow().url();`. Les tests des commandes pas encore écrites restent rouges jusqu'à la fin du §4 : c'est normal, commitez quand même après chaque commande (c'est l'exception à la règle du §0).
 2. Même chose pour `clicks`, `delete`, `list`. Après chacune : `ShellTest`, puis commit.
 3. 🔵 Vous aviez écrit `domains` (S1 §5) ? Faites aussi `DomainsCommand`, `"domains", "nombre de liens par domaine", 0`.
 4. Le `switch` ne contient plus que `help` et `default`. Dans `execute` du `Shell`, **remplacez tout ce qui suit la ligne `List<String> args = …`** (votre bloc `Command command = …` du §3 **et** le `switch`) par le code ci-dessous. Puis supprimez la méthode `usage(...)` du `Shell`, qui ne sert plus.
