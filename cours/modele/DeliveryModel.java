@@ -166,7 +166,7 @@ class OrderNotFoundException extends RuntimeException {
     public String getOrderId() { return orderId; }
 }
 
-public class FoodFastModel {
+public class DeliveryModel {
     public static void main(String[] args) {
         Dish pizza = new Dish("Margherita", new BigDecimal("12.5"), DishSize.MEDIUM);
         Dish same = new Dish("Margherita", new BigDecimal("12.50"), DishSize.MEDIUM);

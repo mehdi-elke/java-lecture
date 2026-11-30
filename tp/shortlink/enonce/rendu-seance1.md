@@ -29,12 +29,9 @@ Les exercices 🔵 et 🟣 (§5 à §7) sont facultatifs. Ils sont regardés en 
 | **Le projet compile et les tests passent** | `mvn test` affiche `BUILD SUCCESS`, et il ne reste **aucun `@Disabled`** dans les fichiers de test des §1 à §4. Vérifiez-le en dernier, juste avant de rendre. |
 | **Des tests à vous** | au moins un test écrit par vous dans chacun de ces quatre fichiers, là où c'est marqué |
 
-**Ce qui compte le plus vient ensuite, en séance 2** :
+**Ensuite** : un QCM noté en début de séance 2, sur la séance 1. Le TP lui-même est noté en séance 4, quand vous le rendrez : l'enseignant passera alors vous poser quelques questions sur votre code, sans IA.
 
-- **3 minutes avec l'enseignant**, sur votre propre projet, sans IA : il choisit une de vos méthodes, vous **expliquez** comment elle fonctionne, puis vous la **modifiez** selon une nouvelle règle.
-- **Le jalon de fin de séance 2** : votre code passe les tests fournis, plus des tests de correction que vous n'avez pas. Ne codez pas « pour les tests » : codez ce que dit la Javadoc et l'énoncé.
-
-Pour vous préparer : faites au moins un commit par exercice avec un message clair (`§3 : encode`, pas `update`), et **relisez votre code** avant la séance 2.
+Pour vous préparer : faites au moins un commit par exercice avec un message clair (`§3 : encode`, pas `update`), et **relisez votre code** avant la séance 2 : la séance 2 le transforme, il faut le connaître.
 
 L'IA est autorisée. Mais vous êtes évalués sans elle : écrivez du code que vous savez expliquer, ligne par ligne.
 
