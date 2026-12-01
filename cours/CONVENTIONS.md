@@ -8,7 +8,7 @@
 |---|---|
 | `cours/slides/seanceN.md` | Présentation Marp, projetée en cours |
 | `cours/supports/seanceN.md` | Support détaillé, partagé avec les étudiants (HTML et PDF) |
-| `cours/modele/FoodFastModel.java` | Modèle FoodFast de référence : **les supports reprennent ces noms et ces signatures** |
+| `cours/modele/DeliveryModel.java` | Modèle de référence (appli de livraison) : **les supports reprennent ces noms et ces signatures** |
 | `cours/theme/foodfast.css` | Thème Marp (ne pas surcharger avec du CSS dans les slides) |
 
 Outils (dans `tools/`, après `npm install`) :
@@ -19,13 +19,13 @@ Outils (dans `tools/`, après `npm install`) :
 ## Style commun
 
 - Français, **vouvoiement**. Ton direct, phrases courtes.
-- Structure de chaque notion : **Pourquoi ?** (le problème) → **Comment ?** (la solution Java) → **Exemple concret** (FoodFast) → **Piège** (❌ puis ✅).
+- Structure de chaque notion : **Pourquoi ?** (le problème) → **Comment ?** (la solution Java) → **Exemple concret** (appli de livraison) → **Piège** (❌ puis ✅).
 - Badges de niveau dans les titres : 🟢 Socle, 🔵 Approfondissement, 🟣 Bonus, 🔒 Sécurité, 🛠️ Atelier (à faire sur sa machine).
 - **Manipuler tôt et souvent.** Chaque partie se termine par un atelier **🛠️ À vous** : 2 à 4 exercices courts et progressifs, avec une durée indicative (⏱️), le résultat attendu et la solution repliée (`<details>`). Les exercices font taper, exécuter, observer (petits programmes `void main()`, débogueur, `mvn test`). Pas de jshell et réutilisent ce qui précède. Ils ne donnent jamais la solution d'une tâche du TP.
 - Ces ateliers sont une **variable d'ajustement** : l'enseignant les fait en séance, les garde pour le début du TP, ou les laisse en autonomie, selon le rythme du groupe.
 - ❌ et ✅ pour opposer le mauvais et le bon code.
 - Java 25, uniquement des fonctionnalités **finales**. Pas de preview, pas d'API obsolète (`Date`, `Vector`, `Hashtable`, `StringBuffer`, sérialisation comme bonne pratique, `printStackTrace`).
-- Modèle FoodFast : reprendre `Dish` (record), `DishSize`, `OrderStatus`, `User`/`Customer`/`Courier`, `Order`, `Discount`, `DeliveryPlatform` tels que définis dans `cours/modele/FoodFastModel.java`. Une séance peut ajouter des éléments (exceptions métier, repository JDBC…) sans contredire le modèle.
+- Modèle de référence : reprendre `Dish` (record), `DishSize`, `OrderStatus`, `User`/`Customer`/`Courier`, `Order`, `Discount`, `DeliveryPlatform` tels que définis dans `cours/modele/DeliveryModel.java`. Une séance peut ajouter des éléments (exceptions métier, repository JDBC…) sans contredire le modèle.
 - Montants : toujours `BigDecimal`, construit depuis une `String`. Comparaison avec `compareTo`.
 
 ## Slides (`cours/slides/seanceN.md`)

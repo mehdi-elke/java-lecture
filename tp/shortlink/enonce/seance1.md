@@ -155,6 +155,8 @@ Avec un mauvais nombre d'arguments : `Erreur : usage : open <code>`, `Erreur : u
 
 Essayez ensuite toutes vos commandes dans la console.
 
+> **Le socle de la séance 1 s'arrête ici.** `ShellTest` passe, sans `@Disabled` ? Commitez, poussez, et **passez au [TP de la séance 2](seance2.md)**. Les §5 à §7 sont facultatifs : vous y reviendrez plus tard si vous avez le temps.
+
 ## 5. 🔵 🔒 Le domaine d'une URL (30 min)
 
 **Fichier de test** : `DomainTest`. **À écrire** : `Urls.domain(String url)`, puis la commande `domains`.

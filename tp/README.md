@@ -21,3 +21,4 @@ Les deux couvrent **les mêmes notions**, séance par séance, et sont **évalu�
 | Projet de départ | `shortlink/starter/` | `miniredis/starter/` |
 | Énoncé de la séance 1 | [shortlink/enonce/seance1.md](shortlink/enonce/seance1.md) | [miniredis/enonce/seance1.md](miniredis/enonce/seance1.md) |
 | Rendu de la séance 1 | [shortlink/enonce/rendu-seance1.md](shortlink/enonce/rendu-seance1.md) | [miniredis/enonce/rendu-seance1.md](miniredis/enonce/rendu-seance1.md) |
+| Énoncé de la séance 2 | [shortlink/enonce/seance2.md](shortlink/enonce/seance2.md), fichiers à ajouter : `shortlink/seance2/` | — |
