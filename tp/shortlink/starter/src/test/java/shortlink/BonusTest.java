@@ -1,6 +1,5 @@
 package shortlink;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
@@ -11,7 +10,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** §7 🟣 Alias choisis et codes imprévisibles. */
-@Disabled("§7 : supprimez cette ligne quand vous commencez l'exercice")
 class BonusTest {
 
     @Test
@@ -50,5 +48,13 @@ class BonusTest {
             seen.add(Codes.random(8));
         }
         assertEquals(1000, seen.size());
+    }
+
+    @Test
+    void anAliasCannotReuseADeletedCode() {
+        Shell shell = new Shell();
+        shell.execute("add https://foodfast.fr");   // 4c92
+        shell.execute("delete 4c92");
+        assertEquals("Erreur : code déjà pris", shell.execute("add https://evil.example 4c92"));
     }
 }

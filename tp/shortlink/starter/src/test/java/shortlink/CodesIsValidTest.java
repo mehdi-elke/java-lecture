@@ -39,5 +39,9 @@ class CodesIsValidTest {
         assertFalse(Codes.isValid("abcd\n"));
     }
 
-    // Écrivez ici au moins un test à vous
+    @Test
+    void aCodeWithASpaceOrASlashIsRefused() {
+        assertFalse(Codes.isValid("ab cd"));
+        assertFalse(Codes.isValid("../ab"));
+    }
 }

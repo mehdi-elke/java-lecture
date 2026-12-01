@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /** §4 Les commandes de la console. */
-@Disabled("§4 : supprimez cette ligne quand vous commencez l'exercice")
+
 class ShellTest {
 
     private final Shell shell = new Shell();
@@ -112,5 +112,13 @@ class ShellTest {
         assertEquals("Erreur : usage : list", run("list tout"));
     }
 
-    // Écrivez ici au moins un test à vous par commande
+    @Test
+    void openCountsAndDeleteForgetsTheClicks() {
+        run("add https://foodfast.fr/menu");
+        run("open 4c92");
+        assertEquals("1", run("clicks 4c92"));
+        run("delete 4c92");
+        assertEquals("Erreur : code inconnu", run("clicks 4c92"));
+        assertEquals("Erreur : usage : delete <code>", run("delete"));
+    }
 }

@@ -1,13 +1,11 @@
 package shortlink;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /** §5 🔵 Urls.domain et la commande domains. */
-@Disabled("§5 : supprimez cette ligne quand vous commencez l'exercice")
 class DomainTest {
 
     @Test
@@ -48,5 +46,8 @@ class DomainTest {
                 foodfast.fr 2""", shell.execute("domains"));
     }
 
-    // Écrivez ici au moins un test à vous
+    @Test
+    void thePortIsRemovedEvenWithALogin() {
+        assertEquals("foodfast.fr", Urls.domain("https://ada:secret@WWW.foodfast.fr:8443/x"));
+    }
 }
