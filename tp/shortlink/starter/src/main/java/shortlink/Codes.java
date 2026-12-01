@@ -39,8 +39,21 @@ public final class Codes {
      *
      * @throws IllegalArgumentException si number est négatif
      */
+
+
     public static String encode(long number) {
-        throw new UnsupportedOperationException("§3 : à écrire");
+        if (number < 0) {
+            throw new IllegalArgumentException("nombre négatif");
+        }
+        if (number == 0) {
+            return "0";
+        }
+        StringBuilder code = new StringBuilder();
+        while (number > 0) {
+            code.append(ALPHABET.charAt((int) (number % 62)));
+            number /= 62;
+        }
+        return code.reverse().toString();
     }
 
     /**
