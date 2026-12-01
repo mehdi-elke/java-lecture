@@ -2079,7 +2079,7 @@ Chaque test reçoit son propre dossier : ils peuvent s'exécuter dans n'importe 
 
 ## Annexe A — Le modèle FoodFast de cette séance
 
-Ce modèle reprend `cours/modele/FoodFastModel.java` (séance 2), découpé **un type par fichier** pour que le lanceur `java` le retrouve. Les ajouts de la séance 3 sont signalés par `// S3`. `Courier`, `Discount` et ses implémentations ne servent pas dans les exemples ci-dessus et ne sont pas repris.
+Ce modèle reprend `cours/modele/DeliveryModel.java` (séance 2), découpé **un type par fichier** pour que le lanceur `java` le retrouve. Les ajouts de la séance 3 sont signalés par `// S3`. `Courier`, `Discount` et ses implémentations ne servent pas dans les exemples ci-dessus et ne sont pas repris.
 
 ### A.1 `DishSize`
 

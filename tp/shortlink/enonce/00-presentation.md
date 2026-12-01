@@ -25,11 +25,11 @@ Au fil des séances, ShortLink devient une vraie application :
 | Séance | Vous écrivez | Notions |
 |---|---|---|
 | [1](seance1.md) | Valider les codes et les URL, fabriquer les codes, la console | `String`, boucles, `switch`, méthodes, `Map`, JUnit |
-| 2 | Une architecture objet : des liens qui expirent, un dépôt de liens interchangeable | classes, interfaces, `record`, `enum`, collections, `Optional`, `Clock` |
-| 3 | Des erreurs propres, des statistiques, la sauvegarde sur disque | exceptions, streams, fichiers, logs |
-| 4 | Un vrai serveur web qui redirige, plusieurs clients, une base de données | threads, HTTP, JDBC, injection SQL, déni de service |
+| [2](seance2.md) | Une architecture objet : un `record` pour les liens, une classe par commande | classes, encapsulation, `record`, héritage, classes abstraites, polymorphisme, `Optional` |
+| 3 | Des erreurs propres, des statistiques, une base de données | interfaces, exceptions, streams, JDBC, injection SQL |
+| 4 | Le rendu. En bonus : un vrai serveur web qui redirige, plusieurs clients | threads, HTTP |
 
-Les énoncés des séances 2 à 4 arrivent avant chaque séance.
+Les énoncés des séances 3 et 4 arrivent avant chaque séance. Pas de nouveau projet à chaque séance : vous continuez **le vôtre**.
 
 ## Et Mini-Redis ?
 
@@ -94,13 +94,13 @@ Ne modifiez pas les tests fournis pour les faire passer : c'est votre code qui d
 ## Les règles du jeu
 
 - **Les signatures** (noms de classes, de méthodes, paramètres) sont imposées : les tests et la suite du TP en dépendent.
-- **Git** : un commit au moins par exercice terminé. Le dépôt est rendu avant la séance 2, puis à la fin des séances 2 et 4.
-- **L'IA est autorisée**, mais vous êtes évalués sans elle : vous devrez expliquer et modifier votre code à l'oral, en 3 minutes. Cherchez 15 minutes seul avant de demander, et demandez une explication plutôt que du code.
+- **Git** : un commit au moins par exercice terminé. Le dépôt est rendu avant la séance 2, poussé à la fin des séances 2 et 3, et rendu pour la note en séance 4.
+- **L'IA est autorisée**, mais vous êtes évalués sans elle : en séance 4, l'enseignant vous demandera d'expliquer votre code. Cherchez 15 minutes seul avant de demander, et demandez une explication plutôt que du code.
 
 ## Notation
 
-La même que pour Mini-Redis :
+- le **rendu de la séance 1** ([consigne](rendu-seance1.md)) ;
+- un **QCM noté** en début de séance 2 (sur la séance 1) et en début de séance 3 (sur la séance 2) ;
+- le **TP rendu et noté en séance 4** : le socle des séances 1 à 3, la partie de la séance 4 en bonus. Pendant la séance, l'enseignant passe vous poser quelques questions sur votre code.
 
-- des QCM courts en début de séances 2, 3 et 4 ;
-- un rendu avant la séance 2 ([consigne](rendu-seance1.md)), puis deux jalons en fin de séances 2 et 4 (dépôt Git évalué par des tests de correction) ;
-- **deux passages de 3 minutes** avec l'enseignant, en séances 2 et 4 : expliquer puis modifier votre propre code, sans IA.
+En fin de séances 2 et 3, poussez votre dépôt : ce n'est pas noté, mais l'enseignant voit qui avance et qui a besoin d'aide.

@@ -8,7 +8,7 @@ Document de référence : il fixe **ce que le cours doit transmettre**. Toute r�
 - **Volume** : **16h au total**, soit 4 séances de 4h. Cours, pratique et évaluation (plusieurs notes par élève) tiennent dans ce volume.
 - **Version** : **Java 25 (LTS)**. On enseigne uniquement des fonctionnalités finales, jamais de preview.
 - **Cours magistral** : environ **60 à 75 min par séance**. Le reste du temps va à la pratique et à l'évaluation.
-- **Domaine d'illustration** : **FoodFast** (plateforme de livraison de repas). Le TP sera conçu séparément et pourra porter sur un autre domaine : les supports ne font donc pas référence à des questions de TP précises.
+- **Domaine d'illustration** : une **appli de livraison de repas** (plats, commandes, clients ; modèle de référence `cours/modele/DeliveryModel.java`). Décision du 2026-11-29 : on ne nomme plus FoodFast dans les nouveaux supports (le nom reste dans la S1, déjà faite, et dans le thème `foodfast.css`). Le TP porte sur un autre domaine : **ShortLink**, un raccourcisseur de liens (`tp/shortlink/`), choisi par tous les étudiants en S1. Mini-Redis (`tp/miniredis/`) reste disponible en parcours autonome, sans être maintenu. Les supports ne font pas référence à des questions de TP précises.
 
 ## Objectif global
 
@@ -24,11 +24,11 @@ Document de référence : il fixe **ce que le cours doit transmettre**. Toute r�
 | AA4 | Choisir et utiliser la bonne collection (`List`, `Set`, `Map`) et expliquer le rôle d'`equals`/`hashCode` | S2 |
 | AA5 | Transformer et agréger des données avec les lambdas et l'API Stream | S3 |
 | AA6 | Gérer les erreurs avec des exceptions métier, sans masquer les erreurs ni divulguer d'information | S3 |
-| AA7 | Identifier et corriger une race condition et une injection SQL | S4 |
+| AA7 | Identifier et corriger une race condition et une injection SQL | S3 (injection SQL), S4 (race condition) |
 
 ## Décisions prises
 
-1. **Séance 4** : on garde la concurrence ET JDBC, chacune vue rapidement (environ 30 min) et sous l'angle « le bug et la faille ».
+1. **JDBC en S3, concurrence en S4** (décidé le 2026-11-28) : le TP est rendu en S4, donc ce qui y est enseigné ne peut plus entrer dans le TP noté. JDBC et l'injection SQL passent en S3, à la place des fichiers : le `LinkStore` écrit en S2 y devient une interface, avec une seconde implémentation JDBC. La concurrence reste en S4, avec le serveur HTTP qui lui donne du sens ; elle est évaluée par les questions orales du rendu.
 2. **Pas de module de remise à niveau en autonomie** : les étudiants ne le feraient pas. La séance 1 reprend les bases en classe. Pour les étudiants avancés, le support détaillé de S1 propose des défis 🟣 pour qu'ils ne s'ennuient pas.
 3. **Héritage** : abordé en cours (`extends`, `super`, `@Override`, classe abstraite, et « composition plutôt qu'héritage »), puis approfondi dans le support détaillé.
 4. **Sécurité** : un **fil rouge léger**, avec au moins un point 🔒 par séance. En 2026, une base en sécurité est obligatoire pour tout développeur.
@@ -36,7 +36,7 @@ Document de référence : il fixe **ce que le cours doit transmettre**. Toute r�
    - **Slides** (`cours/slides/`) pour la présentation : peu de texte, du code court, une idée par slide.
    - **Support détaillé** (`cours/supports/`) à partager : explications complètes, code complet et compilé, approfondissements et bonus.
 6. **IA : autorisée, mais l'évaluation porte sur ce qu'elle ne fait pas à la place de l'étudiant** (décidé le 2026-10-29, voir « IA et évaluation » ci-dessous).
-7. **Évaluation multi-notes** : QCM diagnostique non noté en fin de S1 ; rendu S1 avant S2 ; QCM en début de S2, S3, S4 ; vérification de 3 min en S2 ; jalons en fin de S2 et S4 ; explication de 3 min en S4. Barème et grilles : `prive/tp-miniredis/README.md` §5.
+7. **Évaluation multi-notes, allégée** (décidé le 2026-11-28, à la demande des alternants, très chargés) : QCM diagnostique non noté en fin de S1 ; rendu S1 avant S2 ; **QCM noté en début de S2** (sur la S1) **et en début de S3** (sur la S2) ; **TP ShortLink rendu et noté en S4** (socle S1 à S3, la partie S4 en bonus), avec des questions orales pendant la séance. Plus de jalon ni de vérification orale en S2. En fin de S2 et de S3, chacun pousse son dépôt (non noté) pour repérer ceux qui décrochent. Barème : `prive/tp-shortlink/README.md`.
 8. **Séance de 4h = 3h30 effectives** : deux pauses de 15 min.
 
 ## IA et évaluation
@@ -49,21 +49,21 @@ Document de référence : il fixe **ce que le cours doit transmettre**. Toute r�
 - **prédire** ce que fait un code (QCM « prédisez la sortie ») ;
 - **expliquer** son propre code ;
 - **modifier** ce code pour une nouvelle règle ;
-- **juger** si une réponse est juste, avec un test ou la référence Valkey.
+- **juger** si une réponse est juste, avec un test.
 
-Le code rendu compte peu en lui-même (rendu S1 : 5 %, fait / `mvn test` passe). Les passages de 3 min en S2 et S4 (banque de questions : `prive/tp-miniredis/verification-s2.md`) et les QCM portent l'essentiel.
+Le code rendu ne compte qu'accompagné de son explication : les questions orales du rendu S4 (expliquer, puis modifier) et les QCM portent l'essentiel.
 
 **Règles annoncées en S1** (slide « Les règles du jeu ») :
 1. L'IA est autorisée ; vous êtes évalués sans elle.
 2. Cherchez 15 min seul avant de demander ; demandez une explication, pas du code.
-3. Valkey et vos tests ont le dernier mot, pas l'IA.
+3. Vos tests ont le dernier mot, pas l'IA.
 4. Pas de code que vous ne savez pas expliquer dans votre dépôt.
 
-**Pourquoi le TP s'y prête** : « fais comme Valkey » + `Compare` rend la sortie de l'IA vérifiable. Les cas limites (`EXISTS a a`, débordement d'`INCR`, `+5` refusé) sont souvent ratés par un code généré. Pour les profils cyber, relire du code qu'on n'a pas écrit et y trouver la faille est le métier.
+**Pourquoi le TP s'y prête** : chaque comportement de ShortLink est fixé par un test fourni, et les tests de correction du rendu en ajoutent que l'étudiant n'a pas. Les cas limites (`@` dans l'URL, débordement de `decode`, code supprimé redonné) sont souvent ratés par un code généré. Pour les profils cyber, relire du code qu'on n'a pas écrit et y trouver la faille est le métier.
 
-**Piste à tester** : un atelier en S2 ou S3, « demandez `DEL` à l'IA, puis trouvez avec `Compare` ce qui ne va pas » (15 min).
+**Piste à tester** : un atelier en S2 ou S3, « demandez une méthode à l'IA, puis trouvez avec les tests ce qui ne va pas » (15 min).
 
-**Limites assumées** : l'oral prend du temps (≈ 1h pour 20 étudiants) et reste en partie subjectif ; la grille à 3 niveaux et la banque commune le rendent défendable, pas parfait. À réévaluer après la S2, en comparant les rendus à ce que les étudiants savent expliquer.
+**Limites assumées** : l'oral prend du temps (≈ 1h pour 20 étudiants, pendant le TP de S4) et reste en partie subjectif ; une grille à 3 niveaux et une banque de questions commune le rendent défendable, pas parfait.
 
 ## Niveaux
 
@@ -114,7 +114,7 @@ L'ordre est imposé, car chaque notion s'appuie sur la précédente :
   - Code avant `super()` (JEP 513).
 - **❌ Supprimé** : getters et setters générés à la chaîne, `Date`/`Calendar`.
 
-### S3 — Rendre l'application intelligente et robuste (AA5, AA6)
+### S3 — Rendre l'application intelligente, robuste et persistante (AA5, AA6, AA7 pour l'injection SQL)
 - **🟢 En cours** :
   - Interface fonctionnelle, lambda (de `Discount` en classe à la lambda), `Predicate`/`Function`/`Consumer`/`Supplier`/`Comparator`, références de méthodes.
   - Streams : `filter`, `map`, `sorted`, `limit`, `toList()`, `count`, `anyMatch`, `Collectors.groupingBy`, somme de `BigDecimal` avec `reduce`. Pièges : évaluation paresseuse, stream à usage unique, pas d'effets de bord.
@@ -123,36 +123,42 @@ L'ordre est imposé, car chaque notion s'appuie sur la précédente :
     - `try`/`catch`/`finally`, try-with-resources ;
     - exceptions métier (`OrderNotFoundException`) ;
     - ne jamais avaler une exception, ni renvoyer `0` ou `null` « par défaut ».
-  - Journalisation avec `System.Logger` plutôt que `printStackTrace`.
+  - Journalisation avec `System.Logger` plutôt que `printStackTrace` (une slide).
+  - **JDBC (~20 min, venu de S4)** : H2 en mémoire, `Connection` avec try-with-resources, `PreparedStatement`, `ResultSet` vers des objets. Dans le TP, le `LinkStore` de S2 devient une interface, avec une seconde implémentation JDBC : on crée une interface quand une seconde implémentation la justifie.
 - **🔒** :
   - Fuite d'information par les messages d'erreur (CWE-209).
   - Pas de données personnelles dans les logs, injection dans les logs.
+  - **Injection SQL démontrée** (concaténation contre paramètres), secrets hors du code (variables d'environnement).
 - **🔵 et 🟣 dans le support** :
   - `Collectors.toMap`, `flatMap`, streams parallèles (et pourquoi les éviter).
   - Gatherers (JDK 24), variable anonyme `_`.
+  - Transactions, moindre privilège.
+- **❌ Sorti du cours** (pour faire la place à JDBC) : les fichiers (`Path`, `Files`), le `flatMap` et un « Prédisez la sortie » passent dans le support.
 
-### S4 — Préparer l'application au monde réel (AA7)
-- **🟢 Concurrence (~30 min)** :
+### S4 — Plusieurs clients à la fois, et le rendu (AA7 pour la race condition)
+- **🟢 Concurrence (~30 à 40 min)** :
   - Pourquoi la concurrence ; `ExecutorService` en try-with-resources avec virtual threads.
   - Race condition démontrée pour de vrai : les incréments se perdent.
   - Corrections : `AtomicInteger`, `synchronized`, `ConcurrentHashMap` et ses opérations atomiques (`merge`, `compute`, `putIfAbsent`).
   - 🔒 TOCTOU, « vérifier puis agir » : code promo à usage unique, stock.
-- **🟢 JDBC (~30 min)** :
-  - H2 en mémoire, `Connection` avec try-with-resources, `PreparedStatement`, `ResultSet` vers des objets.
-  - 🔒 Injection SQL démontrée (concaténation contre paramètres), secrets hors du code (variables d'environnement), moindre privilège.
+  - Le serveur HTTP du JDK (`HttpServer`) : chaque requête sur son thread, d'où la concurrence.
+- **Rendu du TP** : le reste de la séance. Les étudiants terminent et poussent ; l'enseignant passe poser ses questions (expliquer, modifier). Le TP de S4 (serveur web, clics concurrents) compte en bonus.
 - **🔵 et 🟣 dans le support** :
-  - Transactions.
   - Hachage de mots de passe (PBKDF2) ; l'API KDF (JEP 510) et pourquoi HKDF n'est pas fait pour hacher des mots de passe.
   - Scoped values (JEP 506).
 - **❌ Supprimé** :
+  - JDBC : passé en S3.
   - Sérialisation Java : seulement un encadré 🔒 dans le support sur le danger de la désérialisation.
   - I/O fichiers détaillées.
   - Security Manager (désactivé depuis le JDK 24).
 
 ## Ce qui reste à faire après les supports
 
-- ~~Nouveau TP~~ : fait, Mini-Redis (`tp/miniredis/`).
-- ~~Dispositif d'évaluation multi-notes~~ : fait (décision 7).
-- QCM : diagnostique S1 fait (`prive/qcms/`) ; QCM de début de S2, S3, S4 à écrire.
-- Section « fichiers » du support S3 (`Path`, `Files`, `ATOMIC_MOVE`, path traversal) : référencée par le TP, absente du support.
+- ~~Nouveau TP~~ : fait, Mini-Redis puis ShortLink (`tp/shortlink/`), seul TP suivi.
+- ~~Dispositif d'évaluation multi-notes~~ : fait, puis allégé (décision 7).
+- Slides S2 à S4 au format de la S1 : ateliers 🛠️ autonomes, deux pauses, passage au TP, QCM.
+- ShortLink : ~~énoncé S2~~ (fait : `record Link`, `LinkStore`, hiérarchie `Command`, l'héritage est dans le socle), énoncés S3 et S4, corrigés, tests de correction du rendu final, conducteurs.
+- QCM : diagnostique S1 fait (`prive/qcms/`) ; QCM noté de début de S2 (sur S1) et de début de S3 (sur S2) à écrire. Le contenu de S3 et S4 est évalué par le TP rendu en S4.
+- Déplacer JDBC et l'injection SQL des slides et du support S4 vers la S3 ; sortir les fichiers du cours S3.
+- Support S1 : ajouter `TreeMap`, `entrySet`, `lastIndexOf`, `throw` dans un `catch` (utilisés par l'énoncé ShortLink S1).
 - Tuteur IA (`AGENTS.md`, Gem, GPT…).

@@ -7,11 +7,13 @@
 >
 > **Prérequis** : Séance 1 (types, conditions, boucles, tableaux, méthodes `static`, `String`, Maven, JUnit).
 >
-> **Comment lire ce support** : 🟢 indispensable · 🔵 pour approfondir · 🟣 bonus · 🔒 sécurité
+> **Comment lire ce support** : 🟢 indispensable · 🔵 pour approfondir · 🟣 bonus · 🔒 sécurité · 🛠️ atelier, à faire sur votre machine
+
+**Deux parcours.** Vous découvrez Java ? Faites l'atelier **🛠️ À vous** qui termine chaque partie (§1.6, §2.7, §3.8, §4.9, §5.8, §6.13, §7.4) : c'est en tapant et en exécutant le code qu'on apprend, et chaque atelier commence par un « Prédire, puis vérifier » de quelques minutes. Vous connaissez déjà Java ? Survolez les parties 1 à 3, puis visez ce qui a changé depuis Java 8 et ce qui structure le code : valider avant `super(...)` (§4.6), le patron de méthode (§4.8), `instanceof` avec motif (§5.6), `sealed` et `switch` avec motifs (§5.7), le choix des implémentations (§6.10), vos propres génériques (§6.11), et les défis 🟣 du §10.
 
 **À propos des exemples.** Chaque exemple marqué `// Fichier : Nom.java` est compilé et exécuté avec le JDK 25. La plupart sont des *compact source files* (`void main() { … }`, vus en S1) : lancez-les avec `java Nom.java`. Un compact source file importe automatiquement tout le module `java.base` : `BigDecimal`, `List`, `Map`, `LocalDateTime`, `UUID`… sont disponibles sans `import`. Dans un projet Maven, avec des classes ordinaires, ajoutez les imports (`java.math.BigDecimal`, `java.util.*`, `java.time.LocalDateTime`…).
 
-Le fil rouge : à la fin de cette séance, le modèle FoodFast complet existe (§8). On le construit pas à pas, dans cet ordre :
+Les exemples viennent d'une appli de livraison de repas : plats, commandes, clients. À la fin de cette séance, son modèle complet existe (§8). On le construit pas à pas, dans cet ordre :
 
 | Partie | Ce qu'on construit |
 |---|---|
@@ -22,6 +24,8 @@ Le fil rouge : à la fin de cette séance, le modèle FoodFast complet existe (�
 | 5. Interfaces | `Discount`, `PercentageDiscount`, `FixedDiscount` |
 | 6. Collections | les plats d'une `Order`, les commandes de `DeliveryPlatform` |
 | 7. `Optional` | `DeliveryPlatform.findOrderById` |
+
+**En séance, le cours est coupé en deux.** Avant le TP : parties 1, 2, 3, 6 et 7 (ce dont le TP a besoin pour `Link` et `LinkStore`). Après la deuxième pause : parties 4 et 5 (héritage, patron de méthode, polymorphisme), juste avant les commandes du TP. Le support garde l'ordre logique : lisez-le dans l'ordre des numéros.
 
 ---
 
@@ -45,7 +49,7 @@ Ce code est fragile :
 
 **La solution.** Une **classe** regroupe, dans une même unité, les **données** d'un concept métier (ses *champs*) et les **règles** qui s'y appliquent (ses *méthodes*). Un **objet** est un exemplaire concret de cette classe : *cette* Margherita à 12,50 €.
 
-| Notion | Analogie | FoodFast |
+| Notion | Analogie | Exemple |
 |---|---|---|
 | Classe | le plan, le moule | `Dish` |
 | Objet (instance) | une pièce fabriquée avec le moule | la Margherita, le Burger |
@@ -150,7 +154,7 @@ Les modificateurs d'accès :
 | Modificateur | Visible depuis | Usage typique |
 |---|---|---|
 | `private` | la classe seulement | **tous les champs** |
-| *(rien)* | le même package | classes et méthodes internes au module |
+| *(rien)* | le même package | classes et méthodes internes au package |
 | `protected` | le package et les sous-classes | constructeur d'une classe mère (§4) |
 | `public` | partout | l'API de la classe |
 
@@ -251,6 +255,187 @@ void main() {
 ```
 
 > **Piège** — Une méthode `static` ne peut pas utiliser un champ d'instance : quel objet ? Le compilateur refuse `static int count() { return dishCount; }` (« non-static variable cannot be referenced from a static context »). Ne « corrigez » pas en rendant le champ `static` : toutes les commandes partageraient alors le même compteur.
+
+### 1.6 🛠️ À vous
+
+> ⏱️ 20 min, sur votre machine. Chaque exercice est un *compact source file* : `java Nom.java`.
+
+**Exercice 1 — Prédire, puis vérifier** (⏱️ 5 min)
+
+Écrivez d'abord sur papier les quatre lignes affichées. Lancez ensuite le programme.
+
+```java
+// Fichier : PredictObjects.java
+class Dish {
+    String name;
+    int priceInCents;
+
+    Dish(String name, int priceInCents) {
+        this.name = name;
+        this.priceInCents = priceInCents;
+    }
+}
+
+class Ticket {
+    static int printedLines = 0;   // partagé par tous les tickets
+    int lines = 0;                 // propre à chaque ticket
+
+    void addLine() {
+        lines++;
+        printedLines++;
+    }
+}
+
+void main() {
+    Dish a = new Dish("Margherita", 1250);
+    Dish b = a;
+    b.priceInCents = 1100;
+    IO.println(a.priceInCents);
+
+    Dish c = new Dish("Margherita", 1100);
+    IO.println(a == b);
+    IO.println(a == c);
+
+    Ticket t1 = new Ticket();
+    Ticket t2 = new Ticket();
+    t1.addLine();
+    t1.addLine();
+    t2.addLine();
+    IO.println(t1.lines + " " + t2.lines + " " + Ticket.printedLines);
+}
+```
+
+<details>
+<summary>Solution de l'exercice 1</summary>
+
+| Ligne | Résultat | Pourquoi |
+|---|---|---|
+| `a.priceInCents` | `1100` | `b = a` ne copie pas l'objet, seulement la **référence** : `a` et `b` désignent la même Margherita (§1.2) |
+| `a == b` | `true` | même objet |
+| `a == c` | `false` | `c` vient d'un autre `new` : un autre objet, même avec les mêmes valeurs |
+| `t1.lines + … + Ticket.printedLines` | `2 1 3` | `lines` existe en un exemplaire **par ticket** ; `printedLines` est `static`, **un seul** pour toute la classe (§1.5) |
+
+Remarquez aussi que `b.priceInCents = 1100` compile : les champs ne sont pas `private`. N'importe quel code peut modifier le prix. C'est le problème que règle le §1.3.
+
+</details>
+
+**Exercice 2 — Un client qui se défend** (⏱️ 7 min)
+
+Dans `CheckedCustomer.java`, écrivez une classe `Customer` avec deux champs `private final` : `name` et `email`. Le constructeur :
+- refuse un nom `null` ou vide (`isBlank()`) avec `IllegalArgumentException("Nom vide")` ;
+- refuse un email `null` ou sans `@` avec `IllegalArgumentException("Email invalide : " + email)` ;
+- enlève les espaces autour des deux valeurs (`strip()`).
+
+Ajoutez les deux getters, puis un `main` qui crée `new Customer("  Alice ", "alice@example.com")` et essaie deux clients invalides. Pour que le programme continue après un refus, entourez la création d'un `try`/`catch`, comme au §4.8. Résultat attendu :
+
+```text
+[Alice] alice@example.com
+Refusé : Email invalide : bob.example.com
+Refusé : Nom vide
+```
+
+<details>
+<summary>Solution de l'exercice 2</summary>
+
+```java
+// Fichier : CheckedCustomer.java
+class Customer {
+    private final String name;
+    private final String email;
+
+    Customer(String name, String email) {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("Nom vide");
+        }
+        if (email == null || !email.contains("@")) {
+            throw new IllegalArgumentException("Email invalide : " + email);
+        }
+        this.name = name.strip();
+        this.email = email.strip();
+    }
+
+    String getName() { return name; }
+    String getEmail() { return email; }
+}
+
+void main() {
+    Customer alice = new Customer("  Alice ", "alice@example.com");
+    IO.println("[" + alice.getName() + "] " + alice.getEmail());
+
+    try {
+        new Customer("Bob", "bob.example.com");
+    } catch (IllegalArgumentException e) {
+        IO.println("Refusé : " + e.getMessage());
+    }
+    try {
+        new Customer(" ", "x@example.com");
+    } catch (IllegalArgumentException e) {
+        IO.println("Refusé : " + e.getMessage());
+    }
+}
+```
+
+Pourquoi tester `null` **avant** `isBlank()` ou `contains("@")` ? Dans l'autre ordre, un `null` provoquerait une `NullPointerException` au lieu du refus prévu. Vérifier un email avec `contains("@")` reste très grossier : c'est un exemple d'invariant, pas une vraie validation d'adresse.
+
+</details>
+
+**Exercice 3 — Une carte de fidélité sans setter** (⏱️ 8 min)
+
+Une carte de fidélité donne **1 point par euro entier** dépensé. À 50 points, le client a droit à un dessert offert, qui coûte 50 points. Écrivez une classe `LoyaltyCard` :
+- un champ `private int points`, **sans** `setPoints` ;
+- une constante `static final int POINTS_FOR_FREE_DESSERT = 50` ;
+- `void earn(int amountInCents)` : refuse un montant nul ou négatif, ajoute `amountInCents / 100` points ;
+- `void redeemFreeDessert()` : refuse (`IllegalStateException`) si le solde est insuffisant, sinon retire 50 points ;
+- `int getPoints()`.
+
+Testez : deux achats de 25,90 € et 31,50 €, un dessert, puis un second dessert refusé. Résultat attendu : `56`, `6`, puis `Solde insuffisant : 6 points`.
+
+<details>
+<summary>Solution de l'exercice 3</summary>
+
+```java
+// Fichier : LoyaltyCardDemo.java
+class LoyaltyCard {
+    static final int POINTS_FOR_FREE_DESSERT = 50;   // une constante, partagée
+
+    private int points;                              // un solde par carte
+
+    /** 1 point par euro entier dépensé. */
+    void earn(int amountInCents) {
+        if (amountInCents <= 0) {
+            throw new IllegalArgumentException("Montant invalide : " + amountInCents);
+        }
+        points += amountInCents / 100;
+    }
+
+    void redeemFreeDessert() {
+        if (points < POINTS_FOR_FREE_DESSERT) {
+            throw new IllegalStateException("Solde insuffisant : " + points + " points");
+        }
+        points -= POINTS_FOR_FREE_DESSERT;
+    }
+
+    int getPoints() { return points; }
+}
+
+void main() {
+    LoyaltyCard card = new LoyaltyCard();
+    card.earn(2590);
+    card.earn(3150);
+    IO.println(card.getPoints());          // 56
+    card.redeemFreeDessert();
+    IO.println(card.getPoints());          // 6
+    try {
+        card.redeemFreeDessert();
+    } catch (IllegalStateException e) {
+        IO.println(e.getMessage());        // Solde insuffisant : 6 points
+    }
+}
+```
+
+Avec un `setPoints(int)` public, n'importe quel code pourrait écrire `card.setPoints(1000)` : la règle « 1 point par euro » ne protégerait plus rien. Les deux méthodes métier `earn` et `redeemFreeDessert` sont les **seuls** moyens de changer le solde, et chacune vérifie ses règles (§1.4).
+
+</details>
 
 ---
 
@@ -446,9 +631,139 @@ void main() {
 | L'état change-t-il ? | jamais | oui, via des méthodes métier |
 | Héritage | ne peut pas hériter d'une classe (peut implémenter des interfaces) | oui |
 
-Dans FoodFast : `Dish`, `PercentageDiscount`, `FixedDiscount` sont des records. `Order` est une classe (son statut et ses plats changent). `User` est une classe abstraite, car elle sert de base à `Customer` et `Courier` (§4).
+Dans l'appli de livraison : `Dish`, `PercentageDiscount`, `FixedDiscount` sont des records. `Order` est une classe (son statut et ses plats changent). `User` est une classe abstraite, car elle sert de base à `Customer` et `Courier` (§4).
 
 > 🔒 **Sécurité** — Un record est **immuable superficiellement** : ses champs ne changent pas, mais si un champ est une `List` modifiable, la liste, elle, peut changer. Pour un record qui contient une collection, faites une copie dans le constructeur compact : `items = List.copyOf(items);` (voir §6.9).
+
+### 2.7 🛠️ À vous
+
+> ⏱️ 20 min, sur votre machine.
+
+**Exercice 1 — Prédire, puis vérifier** (⏱️ 5 min)
+
+Notez ce qu'affiche chaque ligne, puis lancez.
+
+```java
+// Fichier : PredictRecords.java
+enum DishSize { SMALL, MEDIUM, LARGE }
+
+record Dish(String name, int priceInCents, DishSize size) {}
+
+void main() {
+    Dish a = new Dish("Burger", 990, DishSize.LARGE);
+    Dish b = new Dish("Burger", 990, DishSize.LARGE);
+    Dish c = new Dish("Burger", 990, DishSize.MEDIUM);
+
+    IO.println(a.equals(b));
+    IO.println(a == b);
+    IO.println(a.equals(c));
+    IO.println(c);
+    IO.println(DishSize.values().length);
+    IO.println(DishSize.LARGE.ordinal());
+    IO.println(a.size() == DishSize.valueOf("LARGE"));
+}
+```
+
+<details>
+<summary>Solution de l'exercice 1</summary>
+
+| Ligne | Résultat | Pourquoi |
+|---|---|---|
+| `a.equals(b)` | `true` | un record compare **champ par champ** (§2.4) |
+| `a == b` | `false` | deux `new` : deux objets distincts |
+| `a.equals(c)` | `false` | la taille diffère |
+| `c` | `Dish[name=Burger, priceInCents=990, size=MEDIUM]` | `toString` généré |
+| `DishSize.values().length` | `3` | trois valeurs |
+| `DishSize.LARGE.ordinal()` | `2` | la position dans la déclaration, à partir de 0 : à ne jamais stocker (§2.3) |
+| `a.size() == DishSize.valueOf("LARGE")` | `true` | chaque valeur d'`enum` est un objet unique : `==` suffit |
+
+</details>
+
+**Exercice 2 — Des frais par zone, et un compilateur qui veille** (⏱️ 7 min)
+
+1. Dans `DeliveryFees.java`, déclarez `enum DeliveryZone { CENTER, SUBURB, OUTSIDE }`.
+2. Écrivez `static int feeInCents(DeliveryZone zone)` avec un `switch` en expression, **sans `default`** : centre 0, banlieue 290, hors zone 590 centimes.
+3. Affichez les frais de chaque zone avec une boucle sur `DeliveryZone.values()`.
+4. **Observez** : ajoutez une valeur `AIRPORT` à l'`enum` et relancez. Que dit le compilateur ?
+
+<details>
+<summary>Solution de l'exercice 2</summary>
+
+```java
+// Fichier : DeliveryFees.java
+enum DeliveryZone { CENTER, SUBURB, OUTSIDE }
+
+static int feeInCents(DeliveryZone zone) {
+    return switch (zone) {
+        case CENTER  -> 0;
+        case SUBURB  -> 290;
+        case OUTSIDE -> 590;
+    };
+}
+
+void main() {
+    for (DeliveryZone zone : DeliveryZone.values()) {
+        IO.println(zone + " : " + feeInCents(zone) + " centimes");
+    }
+}
+```
+
+Après l'ajout d'`AIRPORT`, le programme ne compile plus :
+
+```text
+error: the switch expression does not cover all possible input values
+```
+
+C'est exactement ce qu'on veut : le compilateur vous montre l'endroit à compléter. Avec un `default -> 0`, l'aéroport aurait été livré gratuitement, sans que personne ne s'en aperçoive (§2.2).
+
+</details>
+
+**Exercice 3 — Un avis client en `record`** (⏱️ 8 min)
+
+Après une livraison, le client laisse un avis. Écrivez `record Rating(String customerName, int stars, String comment)` avec un **constructeur compact** (§2.5) qui :
+- refuse un nom `null` ou vide ;
+- refuse une note hors de 1 à 5 ;
+- **normalise** le commentaire : `null` devient `""`, et les espaces autour sont retirés.
+
+Résultat attendu :
+
+```text
+Rating[customerName=Alice, stars=5, comment=Livré chaud, merci !]
+Rating[customerName=Bob, stars=3, comment=]
+Refusé : Note hors bornes : 6
+```
+
+<details>
+<summary>Solution de l'exercice 3</summary>
+
+```java
+// Fichier : RatingRecord.java
+record Rating(String customerName, int stars, String comment) {
+    Rating {
+        if (customerName == null || customerName.isBlank()) {
+            throw new IllegalArgumentException("Nom vide");
+        }
+        if (stars < 1 || stars > 5) {
+            throw new IllegalArgumentException("Note hors bornes : " + stars);
+        }
+        comment = (comment == null) ? "" : comment.strip();   // normalisation
+    }
+}
+
+void main() {
+    IO.println(new Rating("Alice", 5, "  Livré chaud, merci !  "));
+    IO.println(new Rating("Bob", 3, null));
+    try {
+        new Rating("Chloé", 6, "Parfait");
+    } catch (IllegalArgumentException e) {
+        IO.println("Refusé : " + e.getMessage());
+    }
+}
+```
+
+Dans un constructeur compact, on peut **réaffecter le paramètre** (`comment = …`) : c'est la valeur modifiée que Java range ensuite dans le champ. On ne peut pas, en revanche, écrire `this.comment = …` (§2.5).
+
+</details>
 
 ---
 
@@ -625,7 +940,7 @@ void main() {
 
 | Mode | Règle | Usage |
 |---|---|---|
-| `HALF_UP` | 0,5 arrondi vers le haut (l'arrondi « de l'école ») | prix affichés, choix du modèle FoodFast |
+| `HALF_UP` | 0,5 arrondi vers le haut (l'arrondi « de l'école ») | prix affichés, choix du modèle |
 | `HALF_EVEN` | 0,5 arrondi vers le chiffre **pair** (« arrondi bancaire ») | comptabilité, calculs en série : les arrondis ne s'accumulent pas dans un sens |
 | `DOWN` | troncature | rarement souhaité |
 
@@ -694,7 +1009,7 @@ void main() {
 
 `Instant.now()` interroge l'horloge du système : impossible à contrôler dans un test. La solution est d'**injecter l'horloge** : la classe reçoit un `Clock` dans son constructeur et appelle `Instant.now(clock)`. En production, on lui passe `Clock.systemUTC()` ; dans les tests, une horloge **figée** (`Clock.fixed`) ou **décalée** (`Clock.offset`).
 
-**Exemple concret** : un code promo FoodFast valable 15 minutes.
+**Exemple concret** : un code promo valable 15 minutes.
 
 ```java
 // Fichier : PromoClock.java
@@ -728,18 +1043,12 @@ void main() {
     IO.println(promo.isValid());                    // true
     IO.println(promo.remaining().toMinutes());      // 15
 
-    // Simuler le passage du temps, sans attendre : la même promo, vue 20 minutes plus tard
-    Clock later = Clock.offset(t0, Duration.ofMinutes(20));
-    TimedPromo seenLater = new TimedPromo("FLASH15", Duration.ofMinutes(15), t0);
-    IO.println(new TimedPromo("X", Duration.ofMinutes(15), later).remaining());  // PT15M
-    IO.println(start.plus(Duration.ofMinutes(20)).isBefore(start.plus(Duration.ofMinutes(15)))); // false
-
     IO.println(start.toEpochMilli());               // 1792864800000 : millisecondes depuis 1970
     IO.println(Duration.ofSeconds(90));             // PT1M30S (format ISO-8601)
 }
 ```
 
-Le dernier bloc montre une limite de cet exemple : l'horloge est fixée **à la construction**. Pour simuler le passage du temps sur **le même objet**, on utilise une horloge que le test peut avancer. `Clock` est une classe abstraite : on peut en écrire une petite sous-classe pour les tests.
+Limite de cet exemple : l'horloge est fixée **à la construction**, on ne peut donc pas voir la promo expirer. Pour simuler le passage du temps sur **le même objet**, on utilise une horloge que le test peut avancer. `Clock` est une classe abstraite : on peut en écrire une petite sous-classe pour les tests.
 
 ```java
 // Fichier : MutableClockDemo.java
@@ -786,6 +1095,121 @@ C'est aussi un bel exemple d'**héritage** (§4) : `MutableClock` redéfinit les
 ❌ Stocker une expiration en `LocalDateTime` sur un serveur : au changement d'heure d'hiver, la même heure locale existe deux fois.
 
 ✅ Un `Instant` (ou un nombre de millisecondes depuis 1970, `toEpochMilli()`) pour tout ce qui est « machine ».
+
+### 3.8 🛠️ À vous
+
+> ⏱️ 20 à 25 min, sur votre machine.
+
+**Exercice 1 — Prédire, puis vérifier** (⏱️ 7 min)
+
+Sept lignes, sept pièges. Écrivez vos réponses, puis lancez.
+
+```java
+// Fichier : PredictBigDecimal.java
+void main() {
+    BigDecimal price = new BigDecimal("2.50");
+    price.add(new BigDecimal("1.00"));
+    IO.println(price);
+
+    IO.println(new BigDecimal("2.5").equals(new BigDecimal("2.50")));
+    IO.println(new BigDecimal("2.5").compareTo(new BigDecimal("2.50")));
+    IO.println(new BigDecimal("1.10").add(new BigDecimal("2.205")));
+    IO.println(new BigDecimal("3.305").setScale(2, RoundingMode.HALF_UP));
+    IO.println(new BigDecimal("10").divide(new BigDecimal("4")));
+    IO.println(BigDecimal.ZERO.equals(new BigDecimal("0.00")));
+}
+```
+
+<details>
+<summary>Solution de l'exercice 1</summary>
+
+| Ligne | Résultat | Pourquoi |
+|---|---|---|
+| `price` | `2.50` | `BigDecimal` est immuable : le résultat d'`add` a été jeté (§3.2) |
+| `2.5` equals `2.50` | `false` | `equals` compare aussi l'échelle (§3.3) |
+| `2.5` compareTo `2.50` | `0` | même valeur |
+| `1.10 + 2.205` | `3.305` | l'addition garde la plus grande échelle : rien n'est arrondi |
+| `3.305` à 2 décimales | `3.31` | `HALF_UP` : le 5 arrondit vers le haut |
+| `10 ÷ 4` | `2.5` | le résultat tombe juste : pas besoin d'échelle. Avec `÷ 3`, `ArithmeticException` (§3.4) |
+| `ZERO.equals(0.00)` | `false` | échelles 0 et 2. Pour tester zéro : `signum() == 0` |
+
+</details>
+
+**Exercice 2 — Partager l'addition** (⏱️ 10 min)
+
+Trois amis commandent 2 Margherita à 12,50 €, 3 boissons à 2,90 € et paient 3,00 € de livraison.
+
+1. Calculez le total en `BigDecimal` (attendu : `36.70`).
+2. Calculez la part de chacun, arrondie au centime (attendu : `12.23`).
+3. Multipliez la part par 3. Que constatez-vous ?
+4. Corrigez : les deux premiers paient la part arrondie, le dernier paie **le reste**. Vérifiez avec `compareTo` que la somme des trois parts vaut bien le total.
+
+<details>
+<summary>Solution de l'exercice 2</summary>
+
+```java
+// Fichier : SplitBill.java
+void main() {
+    BigDecimal pizzas = new BigDecimal("12.50").multiply(BigDecimal.valueOf(2));
+    BigDecimal drinks = new BigDecimal("2.90").multiply(BigDecimal.valueOf(3));
+    BigDecimal delivery = new BigDecimal("3.00");
+    BigDecimal total = pizzas.add(drinks).add(delivery);
+    IO.println("Total : " + total);                              // 36.70
+
+    BigDecimal friends = BigDecimal.valueOf(3);
+    BigDecimal share = total.divide(friends, 2, RoundingMode.HALF_UP);
+    IO.println("Part : " + share);                               // 12.23
+    IO.println("3 parts : " + share.multiply(friends));          // 36.69 : il manque 1 centime
+
+    // ✅ Les deux premiers paient la part arrondie, le dernier paie le reste
+    BigDecimal last = total.subtract(share.multiply(BigDecimal.valueOf(2)));
+    IO.println("Parts : " + share + " + " + share + " + " + last);   // 12.23 + 12.23 + 12.24
+    IO.println(share.add(share).add(last).compareTo(total) == 0);   // true
+}
+```
+
+Trois parts de 12,23 € font 36,69 € : **un centime disparaît**. Ce n'est pas une erreur de `BigDecimal`, c'est l'arrondi : 36,70 ÷ 3 = 12,2333… Toute répartition d'un montant doit décider où va le reste. Calculer la dernière part par soustraction garantit que la somme tombe juste.
+
+</details>
+
+**Exercice 3 — En retard ?** (⏱️ 6 min)
+
+Une commande passée le 1ᵉʳ décembre 2026 à 19h40 est promise en 35 minutes. Elle est livrée à 20h22. Avec `LocalDateTime`, `plusMinutes`, `isAfter`, `Duration.between` et un `DateTimeFormatter` au format `"dd/MM HH:mm"` (§3.5), affichez :
+
+```text
+Promise pour 01/12 20:15
+En retard de 7 min
+2026-12-01T19:40
+```
+
+La dernière ligne affiche l'heure de commande **après** l'appel à `plusMinutes` : a-t-elle changé ?
+
+<details>
+<summary>Solution de l'exercice 3</summary>
+
+```java
+// Fichier : DeliveryDelay.java
+void main() {
+    LocalDateTime orderedAt = LocalDateTime.of(2026, 12, 1, 19, 40);
+    LocalDateTime promisedAt = orderedAt.plusMinutes(35);
+    LocalDateTime deliveredAt = LocalDateTime.of(2026, 12, 1, 20, 22);
+
+    DateTimeFormatter fr = DateTimeFormatter.ofPattern("dd/MM HH:mm");
+    IO.println("Promise pour " + promisedAt.format(fr));            // 01/12 20:15
+
+    if (deliveredAt.isAfter(promisedAt)) {
+        long late = Duration.between(promisedAt, deliveredAt).toMinutes();
+        IO.println("En retard de " + late + " min");                 // En retard de 7 min
+    } else {
+        IO.println("À l'heure");
+    }
+    IO.println(orderedAt);   // 2026-12-01T19:40 : orderedAt n'a pas changé (immuable)
+}
+```
+
+`plusMinutes` renvoie un **nouvel** objet, comme `add` pour `BigDecimal` : `orderedAt` reste à 19h40.
+
+</details>
 
 ---
 
@@ -867,7 +1291,7 @@ Ce qu'il faut retenir :
 ### 4.3 🟢 `@Override`, `abstract` et polymorphisme
 
 - Une méthode **`abstract`** n'a pas de corps : `public abstract String role();`. Chaque sous-classe concrète **doit** la fournir.
-- Une classe qui contient une méthode abstraite est elle-même **`abstract`** : on ne peut pas l'instancier. `new User(...)` ne compile pas, et c'est logique : un « utilisateur » qui n'est ni client ni livreur n'existe pas dans FoodFast.
+- Une classe qui contient une méthode abstraite est elle-même **`abstract`** : on ne peut pas l'instancier. `new User(...)` ne compile pas, et c'est logique : un « utilisateur » qui n'est ni client ni livreur n'existe pas dans l'appli.
 - **Redéfinir** (*override*) une méthode, c'est en fournir une nouvelle version dans la sous-classe, avec la même signature.
 - **`@Override`** demande au compilateur de vérifier qu'on redéfinit bien une méthode existante. Sans lui, une faute de frappe crée silencieusement une nouvelle méthode.
 
@@ -891,7 +1315,17 @@ void main() {
 
 **Polymorphisme.** Dans `User u = alice; u.role();`, la variable est de type `User`, mais l'objet est un `Customer` : c'est la méthode **de l'objet** qui s'exécute (« CLIENT »). Ce choix se fait à l'exécution. Le code qui manipule des `User` n'a pas besoin de savoir s'il s'agit d'un client ou d'un livreur.
 
-> 🔵 **`final`** — Une méthode `final` ne peut pas être redéfinie ; une classe `final` ne peut pas être étendue (`String` est `final`). Utile pour empêcher une sous-classe de contourner une règle de sécurité (CERT *OBJ00-J*).
+**`final` et `protected` : qui peut quoi.**
+
+| Mot-clé | Sur une méthode | Sur une classe |
+|---|---|---|
+| `final` | ne peut pas être redéfinie | ne peut pas être étendue (`String` est `final`) |
+| `protected` | appelable par les sous-classes (et le package), pas par le reste du code | — |
+| `abstract` | pas de corps : chaque sous-classe concrète la fournit | ne peut pas être instanciée |
+
+- Une méthode redéfinie ne peut pas **réduire** sa visibilité : redéfinir une méthode `protected` en `private` ne compile pas (« attempting to assign weaker access privileges »). `protected` ou `public`, oui.
+- `final` sur une méthode empêche une sous-classe de contourner une règle : c'est le **patron de méthode** (§4.8), indispensable pour le TP.
+- ❌ Champs de la mère en `protected` : voir le piège du §4.2. ✅ Champs `private`, méthodes `protected` pour ce que les filles doivent fournir ou appeler.
 
 ### 4.4 🟢 `Object`, la racine
 
@@ -1021,7 +1455,7 @@ void main() {
 
 **Comment ?** La classe abstraite écrit le déroulé dans une méthode **`final`** (aucune sous-classe ne peut la redéfinir). Cette méthode appelle une méthode **`abstract`** : c'est le seul « trou » que les sous-classes remplissent. On appelle cela le **patron de méthode** (*template method*).
 
-**Exemple concret** : les moyens de paiement de FoodFast. Quel que soit le moyen, un montant doit être strictement positif.
+**Exemple concret** : les moyens de paiement de l'appli. Quel que soit le moyen, un montant doit être strictement positif.
 
 ```java
 // Fichier : TemplateMethod.java
@@ -1080,13 +1514,216 @@ Ce qu'il faut remarquer :
 
 > 🔒 **Sécurité** — Placer les contrôles dans une méthode `final` de la classe mère garantit qu'**aucune** sous-classe, même écrite plus tard par quelqu'un d'autre, ne les oublie. C'est la règle CERT *MET03-J* : les méthodes qui effectuent un contrôle de sécurité doivent être `private` ou `final`.
 
+### 4.9 🛠️ À vous
+
+> ⏱️ 25 min, sur votre machine.
+
+**Exercice 1 — Prédire, puis vérifier** (⏱️ 5 min)
+
+Dans quel ordre s'affichent les lignes ? Quelle version de `describe()` est appelée ? Écrivez votre réponse, puis lancez.
+
+```java
+// Fichier : PredictInheritance.java
+class Vehicle {
+    Vehicle() { IO.println("construction de Vehicle"); }
+    String describe() { return "véhicule"; }
+    String hello() { return "Je suis un " + describe(); }
+}
+
+class Bike extends Vehicle {
+    Bike() {
+        super();
+        IO.println("construction de Bike");
+    }
+    @Override String describe() { return "vélo"; }
+}
+
+void main() {
+    Vehicle v = new Bike();
+    IO.println(v.hello());
+    IO.println(v instanceof Bike);
+    IO.println(new Vehicle().hello());
+}
+```
+
+<details>
+<summary>Solution de l'exercice 1</summary>
+
+```text
+construction de Vehicle
+construction de Bike
+Je suis un vélo
+true
+construction de Vehicle
+Je suis un véhicule
+```
+
+- `new Bike()` appelle d'abord `super()` : la partie `Vehicle` est construite **avant** la partie `Bike` (§4.2).
+- `v` est déclarée `Vehicle`, mais l'objet est un `Bike`. `hello()` est écrite dans `Vehicle`, et pourtant son appel à `describe()` exécute la version **de l'objet** : « vélo ». C'est le polymorphisme (§4.3).
+- Un `new Vehicle()` n'a pas de redéfinition : c'est la version de `Vehicle` qui s'exécute.
+
+</details>
+
+**Exercice 2 — La flotte de livraison** (⏱️ 10 min)
+
+Écrivez une classe abstraite `Vehicle` :
+- un champ `private final String id`, vérifié (non vide) dans un constructeur `protected` ;
+- deux méthodes abstraites : `int maxLoadKg()` et `int speedKmh()` ;
+- une méthode concrète `int minutesFor(int km)`, qui renvoie `km * 60 / speedKmh()`.
+
+Puis trois sous-classes : `Bike` (5 kg, 15 km/h), `Scooter` (30 kg, 30 km/h), `Van` (500 kg, 40 km/h). Dans `main`, rangez un véhicule de chaque sorte dans une `List<Vehicle>` et affichez :
+
+```text
+V-1 : 5 kg max, 6 km en 24 min
+S-1 : 30 kg max, 6 km en 12 min
+C-1 : 500 kg max, 6 km en 9 min
+```
+
+Essayez ensuite d'écrire `new Vehicle("X-1")`. Que dit le compilateur ?
+
+<details>
+<summary>Solution de l'exercice 2</summary>
+
+```java
+// Fichier : DeliveryVehicles.java
+abstract class Vehicle {
+    private final String id;
+
+    protected Vehicle(String id) {
+        if (id == null || id.isBlank()) {
+            throw new IllegalArgumentException("Identifiant vide");
+        }
+        this.id = id;
+    }
+
+    public String getId() { return id; }
+
+    public abstract int maxLoadKg();
+    public abstract int speedKmh();
+
+    /** Commun à tous les véhicules : s'appuie sur speedKmh(), fournie par chaque fille. */
+    public int minutesFor(int km) {
+        return km * 60 / speedKmh();
+    }
+}
+
+class Bike extends Vehicle {
+    Bike(String id) { super(id); }
+    @Override public int maxLoadKg() { return 5; }
+    @Override public int speedKmh() { return 15; }
+}
+
+class Scooter extends Vehicle {
+    Scooter(String id) { super(id); }
+    @Override public int maxLoadKg() { return 30; }
+    @Override public int speedKmh() { return 30; }
+}
+
+class Van extends Vehicle {
+    Van(String id) { super(id); }
+    @Override public int maxLoadKg() { return 500; }
+    @Override public int speedKmh() { return 40; }
+}
+
+void main() {
+    List<Vehicle> fleet = List.of(new Bike("V-1"), new Scooter("S-1"), new Van("C-1"));
+    for (Vehicle v : fleet) {
+        IO.println(v.getId() + " : " + v.maxLoadKg() + " kg max, 6 km en "
+                + v.minutesFor(6) + " min");
+    }
+}
+```
+
+`minutesFor` est écrite **une seule fois**, dans la mère, et fonctionne pour tous les véhicules grâce à l'appel polymorphe `speedKmh()`. `new Vehicle("X-1")` est refusé (« Vehicle is abstract; cannot be instantiated ») : un véhicule qui n'est ni vélo, ni scooter, ni camionnette n'existe pas dans l'appli.
+
+</details>
+
+**Exercice 3 — Patron de méthode : des notifications qui vérifient toujours** (⏱️ 10 min)
+
+L'appli prévient le client par SMS ou par email. Quel que soit le canal, il faut un destinataire non vide et un message non vide d'au plus 160 caractères. Appliquez le patron de méthode (§4.8) :
+
+1. Une classe abstraite `Notification` avec une méthode **`public final String send(String recipient, String message)`** : elle vérifie les deux arguments (sinon `IllegalArgumentException`), retire les espaces autour, puis appelle l'étape variable.
+2. L'étape variable : `protected abstract String deliver(String recipient, String message)`.
+3. Deux sous-classes : `SmsNotification` renvoie `"SMS au " + recipient + " : " + message`, `EmailNotification` renvoie `"Email à " + recipient + ", objet « Votre commande » : " + message`.
+
+Résultat attendu :
+
+```text
+SMS au 06 12 34 56 78 : Votre commande est en route
+Email à alice@example.com, objet « Votre commande » : Votre commande est en route
+Refusé : Destinataire vide
+```
+
+**Observez** : ajoutez une sous-classe qui tente de redéfinir `send` pour sauter les vérifications. Que se passe-t-il ?
+
+<details>
+<summary>Solution de l'exercice 3</summary>
+
+```java
+// Fichier : Notifications.java
+abstract class Notification {
+    static final int MAX_LENGTH = 160;
+
+    /** Le déroulé commun : vérifier, puis envoyer par le canal de la sous-classe. */
+    public final String send(String recipient, String message) {
+        if (recipient == null || recipient.isBlank()) {
+            throw new IllegalArgumentException("Destinataire vide");
+        }
+        if (message == null || message.isBlank() || message.length() > MAX_LENGTH) {
+            throw new IllegalArgumentException("Message vide ou trop long");
+        }
+        return deliver(recipient.strip(), message.strip());
+    }
+
+    /** L'étape propre à chaque canal. */
+    protected abstract String deliver(String recipient, String message);
+}
+
+class SmsNotification extends Notification {
+    @Override
+    protected String deliver(String recipient, String message) {
+        return "SMS au " + recipient + " : " + message;
+    }
+}
+
+class EmailNotification extends Notification {
+    @Override
+    protected String deliver(String recipient, String message) {
+        return "Email à " + recipient + ", objet « Votre commande » : " + message;
+    }
+}
+
+void main() {
+    Notification sms = new SmsNotification();
+    Notification email = new EmailNotification();
+    IO.println(sms.send("06 12 34 56 78", "Votre commande est en route"));
+    IO.println(email.send(" alice@example.com ", "Votre commande est en route"));
+    try {
+        new SmsNotification().send("  ", "Votre commande est livrée");
+    } catch (IllegalArgumentException e) {
+        IO.println("Refusé : " + e.getMessage());
+    }
+}
+```
+
+Une sous-classe qui écrit `@Override public String send(...)` ne compile pas :
+
+```text
+error: send(String,String) in FreeNotification cannot override send(String,String) in Notification
+  overridden method is final
+```
+
+C'est la garantie du patron de méthode : un nouveau canal (une notification push, demain) ne fournit que `deliver`, et ne peut **pas** oublier les vérifications. Remarquez aussi que l'email reçu est `" alice@example.com "` : le `strip()` est fait une fois, dans `send`, pour tous les canaux.
+
+</details>
+
 ---
 
 ## 5. Interfaces et polymorphisme
 
 ### 5.1 🟢 Le problème : une remise par type
 
-FoodFast propose plusieurs remises : un pourcentage (−10 %), un montant fixe (−5 €), et demain une remise « première commande » ou « happy hour ». Première idée :
+L'appli propose plusieurs remises : un pourcentage (−10 %), un montant fixe (−5 €), et demain une remise « première commande » ou « happy hour ». Première idée :
 
 ```java
 // ❌ chaque nouveau type de remise oblige à modifier cette méthode
@@ -1212,9 +1849,10 @@ void main() {
 | Méthodes avec du code | `default` et `static` (§5.5) | oui |
 | Combien par classe | **plusieurs** (`implements A, B`) | **une seule** (`extends`) |
 | Implémentable par un `record` | oui | non |
-| FoodFast | `Discount` | `User` |
+| Méthode `final` : imposer les étapes aux filles | non | oui (§4.8) |
+| Exemple | `Discount` | `User` |
 
-**Règle** : par défaut, une interface. Une classe abstraite quand les sous-classes partagent de l'**état** (des champs) et du code qui l'utilise. `User` partage `id`, `name`, `email` : classe abstraite. `Discount` ne partage rien : interface.
+**Règle** : par défaut, une interface. Une classe abstraite quand les sous-classes partagent de l'**état** (des champs) et du code qui l'utilise, **ou** quand la mère impose un déroulé que les filles ne doivent pas contourner (une méthode `final`, §4.8 : une interface ne peut pas avoir de méthode `final`). `User` partage `id`, `name`, `email` : classe abstraite. `PaymentMethod` impose `pay` : classe abstraite. `Discount` ne partage rien : interface.
 
 ### 5.5 🔵 Méthodes `default` et `static` dans une interface
 
@@ -1350,6 +1988,201 @@ Ce qu'il faut retenir :
 
 Quand choisir quoi ? Polymorphisme classique (`d.apply(total)`) quand **chaque type sait faire** l'opération. `sealed` + `switch` quand l'opération est **extérieure** aux types (affichage, export, statistiques) et qu'on veut que le compilateur vérifie qu'aucun cas n'est oublié.
 
+### 5.8 🛠️ À vous
+
+> ⏱️ 25 min, sur votre machine.
+
+**Exercice 1 — Prédire, puis vérifier** (⏱️ 5 min)
+
+Une interface `Fee` (des frais ajoutés à la commande), avec une méthode `default`. Qu'affiche ce programme ?
+
+```java
+// Fichier : PredictInterfaces.java
+interface Fee {
+    BigDecimal amount(BigDecimal subtotal);
+
+    default String label() { return "frais"; }
+}
+
+record ServiceFee() implements Fee {
+    public BigDecimal amount(BigDecimal subtotal) { return new BigDecimal("0.99"); }
+}
+
+record SmallOrderFee(BigDecimal threshold) implements Fee {
+    public BigDecimal amount(BigDecimal subtotal) {
+        return subtotal.compareTo(threshold) < 0 ? new BigDecimal("2.00") : BigDecimal.ZERO;
+    }
+
+    @Override
+    public String label() { return "petite commande"; }
+}
+
+void main() {
+    List<Fee> fees = List.of(new ServiceFee(), new SmallOrderFee(new BigDecimal("15.00")));
+    BigDecimal subtotal = new BigDecimal("12.00");
+    for (Fee f : fees) {
+        IO.println(f.label() + " : " + f.amount(subtotal));
+    }
+    Fee second = fees.get(1);
+    IO.println(second.amount(new BigDecimal("20.00")));
+    IO.println(second instanceof SmallOrderFee s && s.threshold().signum() > 0);
+    IO.println(second instanceof ServiceFee);
+}
+```
+
+<details>
+<summary>Solution de l'exercice 1</summary>
+
+```text
+frais : 0.99
+petite commande : 2.00
+0
+true
+false
+```
+
+- `ServiceFee` ne redéfinit pas `label()` : elle hérite de la version `default` de l'interface (§5.5). `SmallOrderFee` la redéfinit.
+- 20,00 € dépasse le seuil de 15,00 € : pas de frais, donc `BigDecimal.ZERO`, qui s'affiche `0`.
+- `second instanceof SmallOrderFee s` teste le type **et** nomme la variable `s`, utilisable dans la suite de la condition (§5.6). `second` n'est pas un `ServiceFee` : `false`.
+
+</details>
+
+**Exercice 2 — Une nouvelle remise, sans rien modifier** (⏱️ 10 min)
+
+Partez de `Discount`, `PercentageDiscount`, `FixedDiscount` et `bestPrice` du §5.3.
+
+1. Ajoutez à `PercentageDiscount` le constructeur compact suggéré au §5.2 : un pourcentage hors de 0 à 100 est refusé.
+2. Écrivez une nouvelle remise `record ThresholdDiscount(BigDecimal threshold, int percent)` : le pourcentage ne s'applique que si le total atteint le seuil ; sinon, le total est inchangé.
+3. Ajoutez `new ThresholdDiscount(new BigDecimal("40.00"), 15)` au tableau des promotions, **sans toucher** à `bestPrice`.
+
+Résultat attendu : `35.70` pour un total de 42,00 €, `25.00` pour un total de 30,00 €, puis le refus de `new PercentageDiscount(150)`.
+
+<details>
+<summary>Solution de l'exercice 2</summary>
+
+```java
+// Fichier : NewDiscount.java
+interface Discount {
+    BigDecimal apply(BigDecimal total);
+}
+
+record PercentageDiscount(int percent) implements Discount {
+    PercentageDiscount {
+        if (percent < 0 || percent > 100) {
+            throw new IllegalArgumentException("Pourcentage hors bornes : " + percent);
+        }
+    }
+
+    public BigDecimal apply(BigDecimal total) {
+        return total.multiply(BigDecimal.valueOf(100 - percent))
+                    .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+    }
+}
+
+record FixedDiscount(BigDecimal amount) implements Discount {
+    public BigDecimal apply(BigDecimal total) { return total.subtract(amount).max(BigDecimal.ZERO); }
+}
+
+/** La nouvelle remise : un pourcentage, seulement à partir d'un seuil. */
+record ThresholdDiscount(BigDecimal threshold, int percent) implements Discount {
+    public BigDecimal apply(BigDecimal total) {
+        if (total.compareTo(threshold) < 0) {
+            return total;
+        }
+        return new PercentageDiscount(percent).apply(total);   // réutilise l'existant
+    }
+}
+
+static BigDecimal bestPrice(BigDecimal total, Discount[] discounts) {   // inchangée (§5.3)
+    BigDecimal best = total;
+    for (Discount d : discounts) {
+        best = best.min(d.apply(total));
+    }
+    return best;
+}
+
+void main() {
+    Discount[] promos = {
+        new PercentageDiscount(10),
+        new FixedDiscount(new BigDecimal("5.00")),
+        new ThresholdDiscount(new BigDecimal("40.00"), 15)
+    };
+    IO.println(bestPrice(new BigDecimal("42.00"), promos));   // 35.70
+    IO.println(bestPrice(new BigDecimal("30.00"), promos));   // 25.00
+    try {
+        new PercentageDiscount(150);
+    } catch (IllegalArgumentException e) {
+        IO.println(e.getMessage());                           // Pourcentage hors bornes : 150
+    }
+}
+```
+
+`bestPrice` n'a pas changé d'une ligne : elle ne connaît que l'interface. Remarquez aussi que `ThresholdDiscount` **réutilise** `PercentageDiscount` au lieu de recopier le calcul : c'est de la composition (§4.5).
+
+</details>
+
+**Exercice 3 — 🔵 Des options de livraison fermées** (⏱️ 10 min)
+
+Trois options de livraison existent, et pas une de plus : standard, express (avec un supplément), à emporter (avec l'adresse du restaurant). Écrivez :
+
+1. `sealed interface DeliveryOption permits Standard, Express, Pickup {}` et les trois records `Standard()`, `Express(BigDecimal surcharge)`, `Pickup(String restaurantAddress)`.
+2. `static BigDecimal fee(DeliveryOption option)` : un `switch` à motifs, sans `default`. Standard : 2,99 € ; express : 2,99 € + le supplément ; à emporter : 0.
+3. `static String label(DeliveryOption option)` : un libellé, avec l'adresse pour `Pickup`.
+
+Résultat attendu :
+
+```text
+Livraison standard → 2.99 €
+Livraison express → 5.99 €
+À emporter : 12 rue des Lilas → 0 €
+```
+
+**Observez** : ajoutez un quatrième record `Drone()` à `permits`. Combien d'erreurs de compilation, et où ?
+
+<details>
+<summary>Solution de l'exercice 3</summary>
+
+```java
+// Fichier : DeliveryOptions.java
+sealed interface DeliveryOption permits Standard, Express, Pickup {}
+
+record Standard() implements DeliveryOption {}
+record Express(BigDecimal surcharge) implements DeliveryOption {}
+record Pickup(String restaurantAddress) implements DeliveryOption {}
+
+static final BigDecimal BASE_FEE = new BigDecimal("2.99");
+
+static BigDecimal fee(DeliveryOption option) {
+    return switch (option) {
+        case Standard s                -> BASE_FEE;
+        case Express(BigDecimal extra) -> BASE_FEE.add(extra);
+        case Pickup p                  -> BigDecimal.ZERO;
+    };   // pas de default
+}
+
+static String label(DeliveryOption option) {
+    return switch (option) {
+        case Standard s                 -> "Livraison standard";
+        case Express e                  -> "Livraison express";
+        case Pickup(String address)     -> "À emporter : " + address;
+    };
+}
+
+void main() {
+    List<DeliveryOption> options = List.of(
+            new Standard(),
+            new Express(new BigDecimal("3.00")),
+            new Pickup("12 rue des Lilas"));
+    for (DeliveryOption o : options) {
+        IO.println(label(o) + " → " + fee(o) + " €");
+    }
+}
+```
+
+Avec `Drone` dans `permits` (et `record Drone() implements DeliveryOption {}`), les **deux** `switch` ne compilent plus : le compilateur sait que la liste a changé et montre chaque endroit à compléter. Ici, l'opération (tarif, libellé) est extérieure aux types : c'est le cas d'usage de `sealed` + `switch` (§5.7).
+
+</details>
+
 ---
 
 ## 6. Collections
@@ -1369,7 +2202,7 @@ Collection<E>                       Map<K, V>  (à part : des paires clé → va
  └── Queue<E> → ArrayDeque
 ```
 
-| Interface | Garantit | Implémentation par défaut | FoodFast |
+| Interface | Garantit | Implémentation par défaut | Exemple |
 |---|---|---|---|
 | `List<E>` | ordre d'insertion, accès par indice, doublons permis | `ArrayList` | le menu d'un restaurant |
 | `Set<E>` | **pas de doublon** | `HashSet` | les types de cuisine proposés |
@@ -1499,7 +2332,7 @@ void main() {
 
 ### 6.5 🟢 `Map` : `merge`, `getOrDefault`
 
-Une `Map<K, V>` associe à chaque **clé** unique une **valeur**. Dans FoodFast, on en utilise deux :
+Une `Map<K, V>` associe à chaque **clé** unique une **valeur**. Dans l'appli, on en utilise deux :
 - `Map<String, Order>` dans `DeliveryPlatform` : retrouver une commande par son id ;
 - `Map<Dish, Integer>` dans `Order` : la quantité de chaque plat. Ici, **`Dish` est une clé** : il doit avoir un `equals`/`hashCode` correct (§6.6).
 
@@ -1592,7 +2425,7 @@ void main() {
 ```text
 add(margherita1)      hashCode = 4521  → tiroir 3 : [margherita1]
 contains(margherita2) hashCode = 9876  → tiroir 7 : []  → false
-                      (identité différente, donc hashCode différent : mauvais tiroir)
+                      (identité différente, donc en général hashCode différent : mauvais tiroir)
 ```
 
 **La solution : redéfinir `equals` ET `hashCode`.**
@@ -1794,6 +2627,8 @@ Deux outils, deux usages :
 | Si la commande change ensuite | la vue montre les changements | la copie reste à l'ancien état |
 | Usage | getter d'une entité (`Order.getItems()`) | photo à un instant donné ; copie à l'**entrée** d'un constructeur |
 
+**Attention à l'ordre.** `List.copyOf(map.values())` garde l'ordre de parcours de la `Map` (l'ordre d'ajout pour une `LinkedHashMap`). `Map.copyOf(map)`, lui, ne garantit **aucun** ordre, et refuse les clés ou valeurs `null`. Pour une photo ordonnée d'une `Map` : `Collections.unmodifiableMap(new LinkedHashMap<>(items))`.
+
 La copie défensive vaut aussi **à l'entrée** : si un constructeur reçoit une liste, il doit la copier (`this.dishes = List.copyOf(dishes);`), sinon l'appelant garde un accès à la liste interne.
 
 > 🔒 **Sécurité** — Exposer un état interne modifiable est une faille d'encapsulation classique : SEI CERT *OBJ05-J. Do not return references to private mutable class members* et *OBJ06-J. Defensively copy mutable inputs and mutable internal components*. Pour un profil cybersécurité : c'est le même raisonnement qu'un contrôle fait côté client et contourné en appelant l'API directement.
@@ -1944,6 +2779,189 @@ void main() {
 
 > 🔒 **Sécurité** — Une classe qui encapsule une `Deque` ne doit pas la renvoyer telle quelle : l'appelant pourrait la vider ou la remplir sans passer par vos règles. Renvoyez une copie (`List.copyOf(deque)`) ou une vue non modifiable, comme pour `getItems()` (§6.9).
 
+### 6.13 🛠️ À vous
+
+> ⏱️ 25 min, sur votre machine.
+
+**Exercice 1 — Prédire, puis vérifier** (⏱️ 7 min)
+
+Sept lignes. Attention aux deux dernières.
+
+```java
+// Fichier : PredictCollections.java
+void main() {
+    List<String> dishes = new ArrayList<>(List.of("Burger", "Pizza", "Burger"));
+    Set<String> unique = new TreeSet<>(dishes);
+    Map<String, Integer> counts = new TreeMap<>();
+    for (String d : dishes) {
+        counts.merge(d, 1, Integer::sum);
+    }
+
+    IO.println(dishes.size());
+    IO.println(unique);
+    IO.println(counts);
+    IO.println(counts.get("Sushi"));
+    IO.println(counts.getOrDefault("Sushi", 0));
+
+    dishes.remove("Burger");
+    IO.println(dishes);
+
+    List<Integer> quantities = new ArrayList<>(List.of(5, 1, 3));
+    quantities.remove(1);
+    IO.println(quantities);
+}
+```
+
+<details>
+<summary>Solution de l'exercice 1</summary>
+
+| Ligne | Résultat | Pourquoi |
+|---|---|---|
+| `dishes.size()` | `3` | une `List` accepte les doublons |
+| `unique` | `[Burger, Pizza]` | un `Set` n'en garde qu'un ; `TreeSet` trie (§6.10) |
+| `counts` | `{Burger=2, Pizza=1}` | `merge` compte (§6.5) ; `TreeMap` trie par clé |
+| `counts.get("Sushi")` | `null` | clé absente |
+| `getOrDefault("Sushi", 0)` | `0` | la valeur par défaut |
+| `dishes` après `remove("Burger")` | `[Pizza, Burger]` | `remove(objet)` retire la **première** occurrence seulement |
+| `quantities` après `remove(1)` | `[5, 3]` | piège : sur une `List<Integer>`, `remove(1)` est `remove(int index)`, l'élément **d'indice** 1. Pour retirer la valeur 1 : `remove(Integer.valueOf(1))` |
+
+</details>
+
+**Exercice 2 — Le bilan de la soirée** (⏱️ 10 min)
+
+Voici les plats vendus ce soir, et le client de chaque vente :
+
+```java
+List<String> sold = List.of("Margherita", "Burger", "Margherita",
+                            "César", "Margherita", "Burger");
+List<String> customers = List.of("alice", "bob", "alice", "chloé", "bob", "alice");
+```
+
+Dans `EveningSales.java`, affichez :
+1. le nombre de ventes par plat, **dans l'ordre de la première vente** (quelle `Map` choisir ?) ;
+2. le plat le plus vendu, en parcourant `entrySet()` ;
+3. le nombre de clients différents.
+
+```text
+{Margherita=3, Burger=2, César=1}
+Plat le plus vendu : Margherita (3)
+3 clients
+```
+
+<details>
+<summary>Solution de l'exercice 2</summary>
+
+```java
+// Fichier : EveningSales.java
+void main() {
+    List<String> sold = List.of("Margherita", "Burger", "Margherita",
+                                "César", "Margherita", "Burger");
+    List<String> customers = List.of("alice", "bob", "alice", "chloé", "bob", "alice");
+
+    // 1. Combien de fois chaque plat, dans l'ordre de la première vente
+    Map<String, Integer> countByDish = new LinkedHashMap<>();
+    for (String dish : sold) {
+        countByDish.merge(dish, 1, Integer::sum);
+    }
+    IO.println(countByDish);                 // {Margherita=3, Burger=2, César=1}
+
+    // 2. Le plat le plus vendu
+    String bestSeller = null;
+    int bestCount = 0;
+    for (Map.Entry<String, Integer> e : countByDish.entrySet()) {
+        if (e.getValue() > bestCount) {
+            bestSeller = e.getKey();
+            bestCount = e.getValue();
+        }
+    }
+    IO.println("Plat le plus vendu : " + bestSeller + " (" + bestCount + ")");
+    // Plat le plus vendu : Margherita (3)
+
+    // 3. Combien de clients différents
+    Set<String> distinct = new HashSet<>(customers);
+    IO.println(distinct.size() + " clients");  // 3 clients
+}
+```
+
+`LinkedHashMap` garde l'ordre d'ajout ; avec une `HashMap`, l'ordre d'affichage serait imprévisible. Pour compter les clients différents, un `Set` fait le travail en une ligne.
+
+</details>
+
+**Exercice 3 — Le livreur en double** (⏱️ 8 min)
+
+Le même livreur pointe deux fois en début de service. Lancez ce programme : que valent `size()` et `contains(...)` ?
+
+```java
+// Fichier : GhostDuplicate.java
+class Courier {
+    private final String name;
+    private final String phone;
+
+    Courier(String name, String phone) {
+        this.name = name;
+        this.phone = phone;
+    }
+}
+
+void main() {
+    Set<Courier> onDuty = new HashSet<>();
+    onDuty.add(new Courier("Bob", "06 11 22 33 44"));
+    onDuty.add(new Courier("Bob", "06 11 22 33 44"));   // le même livreur, pointé deux fois
+    IO.println(onDuty.size());
+    IO.println(onDuty.contains(new Courier("Bob", "06 11 22 33 44")));
+}
+```
+
+Corrigez la classe `Courier` pour que le `Set` ne contienne qu'un seul Bob, **sans en faire un record** : redéfinissez `equals`, `hashCode` et `toString` (§6.6). Le `toString` ne doit pas afficher le téléphone. Résultat attendu : `1`, `true`, `[Courier[name=Bob]]`.
+
+<details>
+<summary>Solution de l'exercice 3</summary>
+
+Avant correction : `2` et `false`. `Courier` hérite d'`Object` une égalité d'**identité** : trois `new`, trois objets différents.
+
+```java
+// Fichier : FixedCourierSet.java
+class Courier {
+    private final String name;
+    private final String phone;
+
+    Courier(String name, String phone) {
+        this.name = Objects.requireNonNull(name);
+        this.phone = Objects.requireNonNull(phone);
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Courier other)) return false;
+        return name.equals(other.name) && phone.equals(other.phone);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(name, phone);          // les mêmes champs qu'equals
+    }
+
+    @Override
+    public String toString() {
+        return "Courier[name=" + name + "]";      // 🔒 pas de téléphone dans les logs
+    }
+}
+
+void main() {
+    Set<Courier> onDuty = new HashSet<>();
+    onDuty.add(new Courier("Bob", "06 11 22 33 44"));
+    onDuty.add(new Courier("Bob", "06 11 22 33 44"));
+    IO.println(onDuty.size());                                            // 1
+    IO.println(onDuty.contains(new Courier("Bob", "06 11 22 33 44")));    // true
+    IO.println(onDuty);                                                   // [Courier[name=Bob]]
+}
+```
+
+Essayez aussi de retirer seulement `hashCode` (en gardant `equals`) : le `Set` contient à nouveau deux Bob, car les deux objets tombent dans des tiroirs différents. Et la version la plus courte : `record Courier(String name, String phone) {}`, qui génère `equals` et `hashCode` pour vous… mais aussi un `toString` qui affiche le téléphone (🔒 §4.4).
+
+</details>
+
 ---
 
 ## 7. `Optional`
@@ -2018,7 +3036,7 @@ void main() {
 
 ### 7.3 🟢 Les pièges d'`Optional`
 
-**Piège 1 — `get()` sans vérifier.** `opt.get()` sur une boîte vide lève une `NoSuchElementException` : on a remplacé une exception par une autre, sans rien gagner. Les concepteurs de l'API eux-mêmes le déconseillent.
+**Piège 1 — `get()` sans vérifier.** `opt.get()` sur une boîte vide lève une `NoSuchElementException` : on a remplacé une exception par une autre, sans rien gagner. Les concepteurs de l'API eux-mêmes le déconseillent. Règle : `get()` seulement juste après un test `if (opt.isEmpty()) … ` ou `isPresent()` ; sinon, `orElseThrow()`.
 
 ```java
 Order o = platform.findOrderById(id).get();           // ❌
@@ -2063,23 +3081,166 @@ void main() {
 }
 ```
 
+### 7.4 🛠️ À vous
+
+> ⏱️ 15 à 20 min, sur votre machine.
+
+**Exercice 1 — Prédire, puis vérifier** (⏱️ 4 min)
+
+```java
+// Fichier : PredictOptional.java
+void main() {
+    Optional<String> a = Optional.of("Alice");
+    Optional<String> b = Optional.empty();
+    Optional<String> c = Optional.ofNullable(null);
+
+    IO.println(a.isPresent());
+    IO.println(b.orElse("anonyme"));
+    IO.println(c.isEmpty());
+    IO.println(a.orElseThrow());
+    IO.println(a);
+    IO.println(b);
+    IO.println(b.equals(c));
+}
+```
+
+Question subsidiaire : que se passerait-il avec `Optional.of(null)` ?
+
+<details>
+<summary>Solution de l'exercice 1</summary>
+
+```text
+true
+anonyme
+true
+Alice
+Optional[Alice]
+Optional.empty
+true
+```
+
+`Optional.ofNullable(null)` donne une boîte vide, égale à `Optional.empty()`. En revanche, `Optional.of(null)` lève immédiatement une `NullPointerException` : `of` est réservé aux valeurs dont on **sait** qu'elles ne sont pas `null` (§7.2).
+
+</details>
+
+**Exercice 2 — Le premier livreur disponible** (⏱️ 7 min)
+
+Avec `record Courier(String name, boolean available)`, écrivez `static Optional<Courier> firstAvailable(List<Courier> couriers)` : une boucle qui renvoie le premier livreur disponible, ou une boîte vide. Testez avec une équipe où Chloé est la première disponible, une équipe où personne ne l'est, et une liste vide.
+
+```text
+Course confiée à Chloé
+Aucun livreur disponible
+true
+```
+
+<details>
+<summary>Solution de l'exercice 2</summary>
+
+```java
+// Fichier : FirstAvailableCourier.java
+record Courier(String name, boolean available) {}
+
+static Optional<Courier> firstAvailable(List<Courier> couriers) {
+    for (Courier c : couriers) {
+        if (c.available()) {
+            return Optional.of(c);
+        }
+    }
+    return Optional.empty();                  // ✅ jamais null
+}
+
+void main() {
+    List<Courier> evening = List.of(new Courier("Bob", false), new Courier("Chloé", true),
+                                    new Courier("Driss", true));
+    List<Courier> night = List.of(new Courier("Bob", false));
+
+    Optional<Courier> found = firstAvailable(evening);
+    if (found.isPresent()) {
+        IO.println("Course confiée à " + found.get().name());   // Course confiée à Chloé
+    }
+
+    Optional<Courier> none = firstAvailable(night);
+    if (none.isEmpty()) {
+        IO.println("Aucun livreur disponible");                // affiché
+    }
+
+    IO.println(firstAvailable(List.of()).isEmpty());           // true : liste vide, aucun souci
+}
+```
+
+`found.get()` est permis ici, **juste après** le test `isPresent()` (§7.3). Sans ce test, préférez `orElseThrow()`.
+
+</details>
+
+**Exercice 3 — Le meilleur plat pour mon budget** (⏱️ 8 min)
+
+Écrivez `static Optional<Dish> bestWithin(List<Dish> menu, BigDecimal budget)` : le plat **le plus cher** dont le prix ne dépasse pas le budget (comparez avec `compareTo`, §3.3). Avec le menu Margherita 12,50 €, Burger 9,90 €, César 8,00 €, Tiramisu 6,50 € :
+
+```text
+Burger
+Margherita
+Rien dans ce budget
+```
+
+(budgets de 10,00 €, 12,50 € et 5,00 €).
+
+<details>
+<summary>Solution de l'exercice 3</summary>
+
+```java
+// Fichier : BestWithinBudget.java
+record Dish(String name, BigDecimal price) {}
+
+/** Le plat le plus cher qui tient dans le budget, s'il y en a un. */
+static Optional<Dish> bestWithin(List<Dish> menu, BigDecimal budget) {
+    Dish best = null;                                  // null en interne : c'est permis...
+    for (Dish d : menu) {
+        boolean affordable = d.price().compareTo(budget) <= 0;
+        if (affordable && (best == null || d.price().compareTo(best.price()) > 0)) {
+            best = d;
+        }
+    }
+    return Optional.ofNullable(best);                  // ...mais jamais en sortie
+}
+
+void main() {
+    List<Dish> menu = List.of(
+            new Dish("Margherita", new BigDecimal("12.50")),
+            new Dish("Burger", new BigDecimal("9.90")),
+            new Dish("César", new BigDecimal("8.00")),
+            new Dish("Tiramisu", new BigDecimal("6.50")));
+
+    IO.println(bestWithin(menu, new BigDecimal("10.00")).orElseThrow().name());   // Burger
+    IO.println(bestWithin(menu, new BigDecimal("12.50")).orElseThrow().name());   // Margherita
+
+    Optional<Dish> tooPoor = bestWithin(menu, new BigDecimal("5.00"));
+    IO.println(tooPoor.isEmpty() ? "Rien dans ce budget" : tooPoor.get().name());
+    // Rien dans ce budget
+}
+```
+
+À l'intérieur de la méthode, une variable locale `null` est un outil normal pour « pas encore trouvé ». La règle d'`Optional` porte sur ce que la méthode **renvoie** : l'appelant voit dans la signature que le résultat peut manquer. Un budget de 12,50 € inclut la Margherita : `compareTo(...) <= 0`, et non `< 0`.
+
+</details>
+
 ---
 
-## 8. Le modèle FoodFast complet
+## 8. Le modèle complet
 
-Voici le modèle construit pendant la séance, identique au modèle de référence du cours (`cours/modele/FoodFastModel.java`). Chaque élément renvoie à la partie où il a été expliqué.
+Voici le modèle construit pendant la séance, identique au modèle de référence du cours (`cours/modele/DeliveryModel.java`). Chaque élément renvoie à la partie où il a été expliqué.
 
 | Élément | Notion | Partie |
 |---|---|---|
 | `DishSize`, `OrderStatus` | `enum` | §2.1 |
 | `Dish` | `record`, constructeur compact, `BigDecimal`, `setScale` | §2.4, §2.5, §3.3 |
-| `User`, `Customer`, `Courier` | classe abstraite, `extends`, `super`, `@Override` | §4 |
+| `User`, `Customer`, `Courier` | classe abstraite, `extends`, `super`, `@Override`, `protected` | §4 |
+| `PaymentMethod` (exemple du §4.8, hors modèle) | patron de méthode : `final` + `abstract protected` | §4.8 |
 | `Order` | encapsulation, méthodes métier, `Map`, `merge`, copie défensive | §1.3, §1.4, §6.5, §6.9 |
 | `Discount`, `PercentageDiscount`, `FixedDiscount` | interface, polymorphisme | §5 |
 | `DeliveryPlatform` | `Map<String, Order>`, `Optional` | §6.5, §7 |
 
 ```java
-// Fichier : FoodFastModel.java
+// Fichier : DeliveryModel.java
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
@@ -2191,7 +3352,7 @@ class DeliveryPlatform {
     public Collection<Order> getOrders() { return Collections.unmodifiableCollection(orders.values()); }
 }
 
-public class FoodFastModel {
+public class DeliveryModel {
     public static void main(String[] args) {
         Dish pizza = new Dish("Margherita", new BigDecimal("12.5"), DishSize.MEDIUM);
         Dish same = new Dish("Margherita", new BigDecimal("12.50"), DishSize.MEDIUM);
@@ -2291,8 +3452,9 @@ class DishTest {
 
 **Héritage et interfaces**
 - `extends` si « est un » ; `super(...)` construit la partie mère ; `@Override` systématique ; `abstract` pour ce qui n'existe pas seul.
+- **Patron de méthode** : la mère écrit le déroulé dans une méthode `final`, qui appelle une méthode `abstract protected` que chaque fille fournit. 🔒 Aucune fille ne peut sauter la vérification.
 - Sinon, **composition** (« a un »).
-- **Interface** = contrat ; **polymorphisme** = le code appelant ne connaît que le contrat. Classe abstraite seulement pour partager de l'état.
+- **Interface** = contrat ; **polymorphisme** = le code appelant ne connaît que le contrat. Classe abstraite pour partager de l'état, ou imposer un déroulé `final`.
 
 **Collections**
 - `List` (ordre), `Set` (unicité), `Map` (clé → valeur) sont des **interfaces** : `List<Dish> menu = new ArrayList<>()`.
@@ -2300,7 +3462,7 @@ class DishTest {
 - `equals` **et** `hashCode` ensemble, sur les mêmes champs, immuables. Le record le fait pour vous.
 
 **`Optional`**
-- En type de retour d'une recherche. `orElseThrow()`, `orElse()`, `isEmpty()`. Jamais `get()` seul, jamais en champ ou en paramètre, jamais `null`.
+- En type de retour d'une recherche. `orElseThrow()`, `orElse()`, `isEmpty()`. `get()` seulement juste après un test `isEmpty()`/`isPresent()` ; jamais en champ ou en paramètre, jamais `null`.
 
 **🔒 Sécurité**
 - Invariants vérifiés à la construction.
@@ -2328,7 +3490,7 @@ class DishTest {
 
 **Sécurité**
 - [SEI CERT Oracle Coding Standard for Java](https://wiki.sei.cmu.edu/confluence/display/java/SEI+CERT+Oracle+Coding+Standard+for+Java) : règles OBJ01-J (accessibilité des champs), OBJ05-J et OBJ06-J (copies défensives), MET09-J (`equals` et `hashCode`).
-- [OWASP Top 10 — A01 Broken Access Control](https://owasp.org/Top10/A01_2021-Broken_Access_Control/) (IDOR).
+- [OWASP Top 10 (2025)](https://owasp.org/Top10/) — A01 Broken Access Control (IDOR).
 
 **Défis 🟣**
 1. Rendre `Discount` `sealed` dans le modèle complet (§8), puis écrire `String receipt(Order order, Discount d)` qui affiche le ticket avec un `switch` à motifs.
