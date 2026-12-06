@@ -301,7 +301,7 @@ Une classe qui hérite de `CodeCommand`, avec `super("info <code>", "tout sur un
    - `create(url)` ne doit jamais donner un code déjà pris par un alias (`anAliasCannotStealAFutureSequentialCode`). Gardez la règle du §2 : cherchez le numéro libre dans une variable locale, créez le `Link`, et seulement ensuite avancez `nextId`.
    - `create(url, alias)` lève `IllegalArgumentException("code déjà pris")` si l'alias a déjà été donné. `AddCommand` vérifie d'abord l'URL puis l'alias (`Codes.isValid`), et attrape l'exception avec un `try`/`catch` (comme au §6 de la S1) pour répondre `Erreur : code déjà pris`.
    - `AddCommand` accepte 1 **ou** 2 arguments, alors que `execute` est `final` et compare à un seul nombre. Sans toucher aux autres commandes, comment faire ? Indice : sortez la comparaison de `execute` dans une méthode `protected boolean acceptsArgs(int count)`, que `AddCommand` redéfinit. L'usage reste `add <url>` (`HelpTest` le vérifie).
-2. **Interface ou classe abstraite ?** Essayez d'écrire `Command` comme une `interface`. Qu'est-ce qui ne marche plus ? (Pensez aux champs, au constructeur, et à `final`.) Notez votre réponse : on en reparle en séance 3, où `LinkStore` deviendra une interface, avec deux implémentations.
+2. **Interface ou classe abstraite ?** Essayez d'écrire `Command` comme une `interface`. Qu'est-ce qui ne marche plus ? (Pensez aux champs, au constructeur, et à `final`.) Notez votre réponse : l'enseignant peut vous la demander à l'oral de la séance 4.
 
 ---
 
@@ -313,3 +313,5 @@ Une classe qui hérite de `CodeCommand`, avec `super("info <code>", "tout sur un
 - [ ] Le `Shell` n'a plus de `switch`.
 - [ ] 🟣 Si vous aviez fait les alias : `BonusTest` est réactivé en entier et passe.
 - [ ] Tout est commité **et poussé** sur votre dépôt GitHub (non noté, mais l'enseignant regarde qui avance).
+
+**Tout est fini ?** Passez à la [fiche bonus](bonus.md) : des commandes avec des streams, une console qui ne plante plus, un `LinkStore` thread-safe ou en base de données.

@@ -7,31 +7,77 @@ title: "Java — Séance 3 : Rendre l'application intelligente et robuste"
 
 <!-- _class: lead -->
 
-# Séance 3
+# Séance 3 — Rendre l'application intelligente et robuste
 
-## Rendre l'application intelligente et robuste
+## Lambdas, streams, exceptions
 
-Lambdas · Streams · Exceptions · Journalisation 🔒
+Lambdas · streams · exceptions · journalisation 🔒 · injection SQL 🔒
 
 <!--
-Durée : 1 min
-Durée totale prévue : environ 73 min de cours, le reste de la séance est consacré à la pratique.
-Message : en S2, on a construit le modèle FoodFast. Aujourd'hui, on le fait parler (statistiques) et on lui apprend à échouer proprement.
+Durée : 0,5 min
+Message : en S2, on a construit des objets. Aujourd'hui, on les interroge (streams) et on apprend à échouer proprement (exceptions).
+Exemples : la même appli de livraison qu'en S2 (Order, Dish, DeliveryPlatform). Le TP de la séance reste celui de la S2.
+On commence par le déroulé, puis le QCM, ordinateurs fermés.
+-->
+
+---
+
+## Déroulé de la séance
+
+| Durée | |
+|---|---|
+| 20 min | QCM noté sur la séance 2, sur papier |
+| 40 min | Cours, partie 1 : lambdas et streams |
+| 15 min | ☕ Pause |
+| 55 min | TP : finir le socle de la séance 2 (§0 à §4) |
+| 15 min | ☕ Pause |
+| 30 min | Cours, partie 2 : exceptions, journalisation, injection SQL |
+| 35 min | TP, puis commit et push |
+
+<!--
+Durée : 0,5 min
+Message : pas de nouveau TP aujourd'hui. Le TP de la S2 est celui qui sera rendu en S4 : on prend le temps de le finir.
+Hors budget du cours : QCM, pauses, TP.
+-->
+
+---
+
+## QCM noté — 20 minutes
+
+- Sur la **séance 2** : 15 questions, une seule bonne réponse par question.
+- Répondez dans la **grille** en haut de la feuille : seule la grille est corrigée.
+- Nom et prénom. Sans ordinateur, sans téléphone, sans IA.
+- 1 point par bonne réponse, pas de point négatif.
+
+<!--
+Durée : 20 min (hors budget du cours)
+Ordinateurs et téléphones fermés AVANT de distribuer la feuille (prive/qcms/s3-qcm-note-s2-feuille.pdf, recto-verso). Rester sur cette slide pendant tout le QCM.
+Annoncer le temps restant à 10 min et à 2 min. Ramasser toutes les feuilles, puis passer directement à la slide suivante.
+Le QCM ne porte que sur des principes de la S2, sans piège : un débutant qui a suivi peut tout réussir.
+Barème : 1 point par bonne réponse, note sur 15 ramenée sur 20 (× 4/3).
+Le corrigé n'est PAS projeté maintenant. Les liens entre questions et slides du cours sont dans les notes du corrigé (annexe).
+S'il reste du temps en fin de séance, projeter le corrigé (après la dernière slide).
+Corrigé : en annexe, à la fin du deck enseignant (touche Fin, à ne pas faire pendant le QCM), ou prive/qcms/s3-qcm-note-s2-corrige.pdf sur votre écran.
 -->
 
 ---
 
 ## Objectifs de la séance
 
-- **AA5** : transformer et agréger des données avec les lambdas et l'API Stream
-- **AA6** : gérer les erreurs avec des exceptions métier, sans masquer les erreurs ni divulguer d'information
-- **Plan** : 1. Lambdas · 2. Streams · 3. Exceptions et journalisation
+À la fin, vous savez :
+
+- **AA5** — transformer et agréger des données avec les lambdas et l'API Stream
+- **AA6** — gérer les erreurs avec des exceptions métier, sans masquer les erreurs ni divulguer d'information
+- **AA7** (en partie) — reconnaître et corriger une injection SQL
 
 > Le modèle de la séance 2 sait **stocker**. Aujourd'hui, il apprend à **répondre** et à **échouer proprement**.
 
+<div class="support">📖 Le support détaillé reprend chaque slide avec du code complet et compilé</div>
+
 <!--
-Durée : 2 min
-Message : deux acquis évalués. Les streams servent dans toutes les applications métier ; les exceptions sont le premier endroit où l'on crée (ou évite) des failles.
+Durée : 1 min
+Message : le cours est coupé en deux. Partie 1 (avant le TP) : lambdas, puis streams. Partie 2 (après la deuxième pause) : exceptions, journalisation, et JDBC en trois slides, juste pour l'injection SQL.
+Ces notions ne sont pas dans le TP rendu : elles sont dans le support, avec un atelier 🛠️ par partie, pour s'entraîner.
 Question à la salle : qui a déjà vu une page d'erreur avec une pile d'appels Java sur un site en production ?
 -->
 
@@ -39,7 +85,7 @@ Question à la salle : qui a déjà vu une page d'erreur avec une pile d'appels 
 
 <!-- _class: section -->
 
-# 1. Des interfaces aux lambdas
+# Partie 1 — Lambdas et streams
 
 <!--
 Durée : 0,5 min
@@ -192,7 +238,7 @@ Message : la règle n'est pas un caprice du compilateur, elle protège contre de
 
 ## 🟢 Les interfaces fonctionnelles du JDK
 
-| Interface | Méthode | Rôle | Exemple FoodFast |
+| Interface | Méthode | Rôle | Exemple |
 |---|---|---|---|
 | `Predicate<T>` | `boolean test(T)` | tester | commande en attente ? |
 | `Function<T, R>` | `R apply(T)` | transformer | commande → total |
@@ -212,37 +258,10 @@ Remarque : Discount est en fait un UnaryOperator<BigDecimal>, mais notre nom dit
 
 ---
 
-## 🟢 Les interfaces fonctionnelles sur FoodFast
-
-```java
-Predicate<Order> isPending = o -> o.getStatus() == OrderStatus.PENDING;
-Function<Order, BigDecimal> toTotal = o -> o.getTotal();
-Consumer<Order> notify =
-        o -> IO.println("Notification envoyée pour " + o.getStatus());
-Comparator<Order> byTotal =
-        (a, b) -> a.getTotal().compareTo(b.getTotal());
-
-List<Order> orders = new ArrayList<>(platform.getOrders());
-orders.sort(byTotal);                 // List.sort attend un Comparator
-Order cheapest = orders.getFirst();
-IO.println(toTotal.apply(cheapest));  // 9.80
-IO.println(isPending.test(cheapest)); // true
-```
-
-<div class="support">📖 Support §1.6 — Exemple complet et composition (and, negate, thenComparing)</div>
-
-<!--
-Durée : 2 min
-Message : ces objets se passent en paramètre. List.sort, que vous connaissez, attend un Comparator : avant Java 8, il fallait une classe anonyme.
-Démo possible : dans un void main(), créer un Predicate et appeler test.
--->
-
----
-
 ## 🟢 Références de méthodes : `Integer::sum`, enfin expliqué
 
 ```java
-// Séance 2, Order.addDish : merge(clé, valeur, fusion(ancienne, nouvelle))
+// S2, Order.addDish : merge(clé, valeur, fusion(ancienne, nouvelle))
 items.merge(dish, quantity, (oldQty, qty) -> oldQty + qty);
 items.merge(dish, quantity, (a, b) -> Integer.sum(a, b));
 items.merge(dish, quantity, Integer::sum);          // les 3 sont égales
@@ -261,16 +280,6 @@ Durée : 2 min
 Message : Integer possède une méthode statique sum(int, int). Quand une lambda ne fait qu'appeler une méthode existante, on peut écrire Classe::méthode.
 Piège à signaler : BigDecimal::add, le 1er paramètre devient l'objet sur lequel on appelle add.
 Règle : préférer la référence seulement si elle est plus lisible.
--->
-
----
-
-<!-- _class: section -->
-
-# 2. L'API Stream
-
-<!--
-Durée : 0,5 min
 -->
 
 ---
@@ -477,34 +486,6 @@ Variante dans le support : CA par client avec reducing, et EnumMap pour un ordre
 
 ---
 
-## 🔵 Plats les plus commandés : `flatMap`
-
-```java
-Map<String, Integer> qtyByDish = orders.stream()
-        .filter(o -> o.getStatus() != OrderStatus.CANCELLED)
-        .flatMap(o -> o.getItems().entrySet().stream()) // à plat
-        .collect(Collectors.groupingBy(
-                e -> e.getKey().name(),
-                Collectors.summingInt(Map.Entry::getValue)));
-
-qtyByDish.entrySet().stream()
-        .sorted(Map.Entry.<String, Integer>comparingByValue()
-                         .reversed())
-        .limit(3)
-        .forEach(e -> IO.println(e.getKey() + " x" + e.getValue()));
-// Margherita x5 · Burger x3 · Tiramisu x2
-```
-
-<div class="support">📖 Support §2.9 — flatMap ; §2.10 — toMap et les collisions de clés</div>
-
-<!--
-Durée : 2 min
-Niveau approfondissement : ne pas exiger, montrer que tout se combine.
-Message : map transforme 1 élément en 1 élément ; flatMap transforme 1 commande en un flux de lignes (plat, quantité), puis met tous ces flux bout à bout.
--->
-
----
-
 ## 🤔 Prédisez la sortie
 
 ```java
@@ -593,13 +574,104 @@ La liste non modifiable est un avantage : c'est la copie défensive de S2, gratu
 
 ---
 
+## 🛠️ À vous — streams (25 min)
+
+```java
+record Sale(String customer, BigDecimal total, String status) { }
+List<Sale> sales = List.of(
+    new Sale("Alice", new BigDecimal("25.00"), "DELIVERED"),
+    new Sale("Bob", new BigDecimal("11.90"), "DELIVERED"),
+    new Sale("Alice", new BigDecimal("9.80"), "PENDING"),
+    new Sale("Chloé", new BigDecimal("37.50"), "DELIVERED"),
+    new Sale("Bob", new BigDecimal("6.50"), "CANCELLED"));
+```
+
+Dans un `void main()`, un stream par question :
+
+1. Les clients livrés, sans doublon, triés → `[Alice, Bob, Chloé]`
+2. Le chiffre d'affaires livré (`reduce`) → `74.40`
+3. Les 2 plus grosses ventes → `[Chloé 37.50, Alice 25.00]`
+
+<!--
+Durée : 25 min
+OPTIONNEL — variable d'ajustement. Pour ceux qui ont fini le socle de la S2 (§0 à §4), ou à faire chez soi.
+Indices : 1. filter, map(Sale::customer), distinct(), sorted(), toList(). 2. map(Sale::total).reduce(BigDecimal.ZERO, BigDecimal::add). 3. sorted(Comparator.comparing(Sale::total).reversed()), limit(2), map(s -> s.customer() + " " + s.total()).
+Solution complète : support §2.13, exercice 2.
+-->
+
+---
+
+## Pour le TP : finir la séance 2
+
+- Le TP rendu en séance 4, c'est **le socle** : séance 1 (§0 à §4) et séance 2 (§0 à §4)
+- Aujourd'hui : finir le **§3** et le **§4** de la séance 2
+- Fini ? 🔵 §5 et §6 de la séance 2, puis la **fiche bonus** :
+  `tp/shortlink/enonce/bonus.md` (`top`, `stats`, streams…)
+- Aucun test `@Disabled`, au moins un test à vous par classe de test
+
+> Mieux vaut un socle fini, compris et expliqué que des bonus copiés.
+
+<!--
+Durée : 1 min
+Message : pas de nouveau TP. Le TP de la S2 suffit pour les deux séances qui restent ; le rendu de la S4 porte sur le socle, avec des questions à l'oral (expliquer, puis modifier son code).
+Pièges fréquents du §3-§4 : chaque commande fait new LinkStore() (add puis open → « code inconnu ») ; une commande oubliée dans le constructeur du Shell (HelpTest le repère) ; la variable command à renommer en name (⇧F6).
+-->
+
+---
+
+## 🛠️ TP — finir le socle (55 min)
+
+1. `git status` propre, `mvn test` : où en êtes-vous ?
+2. Énoncé : `tp/shortlink/enonce/seance2.md`, là où vous vous êtes arrêtés.
+3. Un commit à chaque test qui passe.
+4. Bloqués plus de 15 min ? Levez la main.
+
+> S1 pas finie jusqu'au §4 (`ShellTest` vert) ? **Finissez-la d'abord.**
+
+<!--
+Durée : 55 min (hors budget du cours)
+Montrer cette slide AVANT la pause : le TP démarre au retour.
+Faire le tour des machines dans les 10 premières minutes : noter qui est encore sur la S1, qui est au §2, au §3, au §4. Prioriser ceux qui sont le plus en retard.
+Rythme réaliste d'un débutant : §0-§2 ≈ 1h30, §3 ≈ 45 min, §4 ≈ 1h.
+-->
+
+---
+
+<!-- _class: lead -->
+<!-- _paginate: false -->
+
+# ☕ Pause — 15 minutes
+
+Reprise : **TP, là où vous en êtes**
+
+<!--
+Durée : 15 min
+-->
+
+---
+
+<!-- _class: lead -->
+<!-- _paginate: false -->
+
+# ☕ Pause — 15 minutes
+
+Reprise : **cours, partie 2 — les exceptions**
+
+<!--
+Durée : 15 min
+Avant la pause : chacun commite, même si l'exercice en cours n'est pas fini.
+Au retour : 30 min de cours, écrans des portables baissés.
+-->
+
+---
+
 <!-- _class: section -->
 
-# 3. Exceptions et journalisation
+# Partie 2 — Exceptions, journalisation, injection SQL
 
 <!--
 Durée : 0,5 min
-Transition : jusqu'ici, tout se passait bien. Que se passe-t-il quand la commande n'existe pas, que le fichier du menu est absent, qu'on veut livrer une commande annulée ?
+Transition : jusqu'ici, tout se passait bien. Que se passe-t-il quand la commande n'existe pas, qu'une saisie est mal formée, qu'un utilisateur est malveillant ?
 -->
 
 ---
@@ -609,7 +681,7 @@ Transition : jusqu'ici, tout se passait bien. Que se passe-t-il quand la command
 ```text
 Throwable
 ├── Error                  grave (JVM) : on ne l'attrape pas
-└── Exception              CHECKED : le compilateur oblige à la traiter
+└── Exception              CHECKED : traitement obligatoire
     ├── IOException, SQLException…         (monde extérieur)
     └── RuntimeException   UNCHECKED : aucune obligation
         ├── IllegalArgumentException       (mauvais paramètre)
@@ -672,7 +744,7 @@ static List<Dish> loadMenu(Path file) throws IOException {
 }
 ```
 
-- Pour tout `AutoCloseable` : fichier, connexion réseau, connexion JDBC (S4)
+- Pour tout `AutoCloseable` : fichier, connexion réseau, connexion à une base (fin de séance)
 - Plusieurs ressources : fermées dans l'ordre **inverse** d'ouverture
 - `IOException` est checked : `loadMenu` la déclare, l'appelant décidera
 
@@ -680,54 +752,8 @@ static List<Dish> loadMenu(Path file) throws IOException {
 
 <!--
 Durée : 2,5 min
-Message : Files.lines rend un Stream adossé à un fichier ouvert : un des rares streams qu'il faut fermer. Lien direct avec la partie 2.
+Message : Files.lines rend un Stream adossé à un fichier ouvert : un des rares streams qu'il faut fermer. Lien direct avec les streams de la partie 1. Les fichiers sont dans le support (§6, hors séance).
 Avant Java 7 : finally + close() + null check + exception de close... 15 lignes, souvent fausses.
--->
-
----
-
-## 🤔 Prédisez la sortie
-
-```java
-class Ticket implements AutoCloseable {
-    Ticket() { IO.println("ouverture"); }
-    public void close() { IO.println("fermeture"); }
-}
-
-try (Ticket t = new Ticket()) {
-    IO.println("préparation");
-    throw new IllegalStateException("four en panne");
-} catch (IllegalStateException e) {
-    IO.println("catch : " + e.getMessage());
-} finally {
-    IO.println("finally");
-}
-```
-
-<!--
-Durée : 1,5 min
-Question à la salle : "fermeture" apparaît-elle avant ou après "catch" ?
--->
-
----
-
-## Réponse : la ressource est fermée avant le `catch`
-
-```text
-ouverture
-préparation
-fermeture
-catch : four en panne
-finally
-```
-
-> Quand on traite l'erreur, la ressource est **déjà libérée**.
-
-<div class="support">📖 Support §3.4 — Ordre de fermeture, exceptions supprimées 🔵</div>
-
-<!--
-Durée : 1 min
-Approfondissement : si close() lève aussi une exception, elle est attachée à la première (getSuppressed()), pas perdue.
 -->
 
 ---
@@ -786,37 +812,6 @@ Durée : 2,5 min
 Message clé : l'absence est-elle attendue ? Oui → Optional. Non → exception.
 Pièges : findOrderById(id).get() donne NoSuchElementException("No value present") sans dire quelle commande ; renvoyer null ; lever une exception pour un cas normal.
 orElseThrow(Supplier) : la lambda fabrique l'exception seulement si l'Optional est vide.
--->
-
----
-
-## 🟢 Transition interdite : `IllegalStateException`
-
-```java
-public void moveTo(OrderStatus next) {
-    if (!status.canMoveTo(next)) {          // règle portée par l'enum
-        throw new IllegalStateException(
-                "Transition interdite : " + status + " -> " + next);
-    }
-    // ...
-    status = next;                          // modifié APRÈS vérification
-}
-
-order.moveTo(OrderStatus.CANCELLED);
-order.moveTo(OrderStatus.IN_DELIVERY);
-// IllegalStateException: Transition interdite : CANCELLED -> IN_DELIVERY
-```
-
-- `IllegalArgumentException` : **le paramètre** est invalide
-- `IllegalStateException` : **l'objet** n'est pas dans le bon état
-
-<div class="support">📖 Support §3.7 — Valider les transitions</div>
-
-<!--
-Durée : 2 min
-Message : canMoveTo est un switch exhaustif sur l'enum : un nouveau statut oublié = erreur de compilation.
-On vérifie avant de modifier : si la transition est refusée, la commande reste cohérente (fail-safe).
-Sécurité : un utilisateur qui rejoue une requête "livrer" sur une commande annulée est arrêté ici.
 -->
 
 ---
@@ -915,7 +910,7 @@ En entreprise : SLF4J + Logback, même principe.
 500 java.lang.IllegalState…
 Connexion refusée : jdbc:
 postgresql://db-prod-02:5432
-/foodfast (user=ff_admin)
+/livraison (user=dlv_admin)
 ```
 
 </div><div>
@@ -962,125 +957,165 @@ LOG.log(Level.INFO, "Livraison de {0} pour le client {1}",
 - Attention au `toString()` d'un `record` : il affiche **tous** ses champs
 - RGPD : principe de minimisation des données
 
-<div class="support">📖 Support §4.3 — Données personnelles dans les logs</div>
+<div class="support">📖 Support §4.3 — Données personnelles · §4.4 — Injection dans les logs</div>
 
 <!--
-Durée : 2 min
+Durée : 1,5 min
 Message : les logs sont rarement protégés comme une base de données (outils tiers, prestataires, archives). Un mot de passe erroné journalisé est souvent le vrai mot de passe avec une faute de frappe.
+Pour les profils cyber : l'injection dans les logs (un \n dans une saisie fabrique une fausse ligne de log, CWE-117) est au support §4.4.
 -->
 
 ---
 
-## 🔒 Injection dans les logs (CWE-117)
+## 🟢 JDBC en une slide
 
 ```java
-// L'identifiant vient de l'URL : l'attaquant y glisse un \n
-String orderId = "order-42\nINFO: Remboursement de 500 EUR valide";
-LOG.log(Level.WARNING, "Commande introuvable : " + orderId);  // ❌
+String sql = "SELECT id, total FROM orders WHERE customer_name = ?";
+try (Connection conn = DriverManager.getConnection(url, user, pwd);
+     PreparedStatement ps = conn.prepareStatement(sql)) {
+    ps.setString(1, "Alice");                  // le ? n° 1
+    try (ResultSet rs = ps.executeQuery()) {
+        while (rs.next()) {                    // une ligne à la fois
+            IO.println(rs.getString("id") + " "
+                    + rs.getBigDecimal("total"));
+        }
+    }
+}   // tout est fermé : try-with-resources
 ```
+
+- `java.sql` : la même API pour H2, PostgreSQL, MySQL… seul le driver change
+
+<div class="support">📖 Support §5.1 à §5.6 — JDBC, H2, PreparedStatement, ResultSet</div>
+
+<!--
+Durée : 2 min
+Message : trois objets, Connection, PreparedStatement, ResultSet, tous AutoCloseable : try-with-resources, vu il y a 10 minutes.
+Un ? par valeur, puis setString/setBigDecimal(position, valeur). Les positions commencent à 1.
+🔒 user et pwd : lus dans l'environnement (System.getenv), jamais écrits dans le code ni commités. Compte de l'application au moindre privilège (support §5.3).
+JDBC n'est pas dans le TP. C'est la base de JPA, Hibernate, Spring Data : vous le reverrez en Spring.
+-->
+
+---
+
+## 🤔 🔒 Que renvoie cette recherche ?
+
+```java
+// ❌ La saisie de l'utilisateur est collée dans le SQL
+String sql = "SELECT id, customer_name FROM orders"
+        + " WHERE customer_name = '" + name + "'";
+try (Statement st = conn.createStatement();
+     ResultSet rs = st.executeQuery(sql)) { /* ... */ }
+```
+
+- Recherche `Alice` → la commande d'Alice
+- La table contient les commandes d'Alice, Bob et Chloé
+
+L'utilisateur tape comme nom : `' OR '1'='1`
+
+<div class="support">📖 Support §5.7 — SqlInjectionDemo.java</div>
+
+<!--
+Durée : 1,5 min
+Question à la salle : une erreur SQL ? Une liste vide ? Autre chose ?
+Faire écrire la requête SQL générée au tableau AVANT la slide suivante.
+Démo possible : java SqlInjectionDemo.java (support §5.7, avec le jar H2 sur le classpath).
+-->
+
+---
+
+## 🔒 Réponse : toutes les commandes. Correction : `?`
 
 ```text
-WARNING: Commande introuvable : order-42
-INFO: Remboursement de 500 EUR valide           <- fausse ligne !
+WHERE customer_name = '' OR '1'='1'      → Alice, Bob, Chloé
 ```
 
+- La `'` **ferme** la chaîne ; `OR '1'='1'` devient du **code** SQL
+
 ```java
-static String forLog(String untrusted) {                      // ✅
-    return untrusted.replaceAll("\\p{Cntrl}", "_");
+// ✅ Structure figée ; la saisie n'est qu'une valeur
+String sql = "SELECT id, customer_name FROM orders"
+        + " WHERE customer_name = ?";
+try (PreparedStatement ps = conn.prepareStatement(sql)) {
+    ps.setString(1, name);              // ' OR '1'='1 → aucune ligne
+    // ...
 }
 ```
 
-<div class="support">📖 Support §4.4 — Injection dans les logs, Log4Shell</div>
+> Jamais de saisie collée dans du SQL : **toujours** un `?`.
+
+<div class="support">📖 Support §5.7 — Injection SQL · §5.8 — Les limites du ?</div>
 
 <!--
-Durée : 2 min
-Démo : lancer LogInjection.java (support §4.4).
-Message : une entrée utilisateur journalisée est une entrée non fiable. Neutraliser les caractères de contrôle, limiter la longueur, et surtout valider le format à la frontière (un identifiant de commande a un format connu).
-Lien : Log4Shell (2021), une bibliothèque de logs qui interprétait le contenu des messages.
--->
-
----
-
-## 🟢 Fichiers : `Path` désigne, `Files` agit
-
-```java
-Path menu = Path.of("data").resolve("menu.csv");      // data/menu.csv, rien sur le disque
-Files.createDirectories(menu.getParent());
-Files.writeString(menu, "Margherita;12.50\n");          // UTF-8, remplace le fichier
-List<String> lines = Files.exists(menu) ? Files.readAllLines(menu) : List.of();
-```
-
-```java
-try (OutputStream out = new BufferedOutputStream(Files.newOutputStream(menu))) {
-    out.write("Burger;11.90\n".getBytes(StandardCharsets.UTF_8));
-}   // sans close() : le tampon n'est jamais écrit, fichier vide
-```
-
-<div class="support">📖 Support §5.1 à §5.3 — Path, Files, flux d'octets</div>
-
-<!--
-Durée : 3 min
-Démo : MenuStream.java (support §5.3) : 0 octet sans close, 27 avec.
-Message : un Path ne touche pas le disque ; IOException est checked ; un flux se ferme avec try-with-resources.
-Lien TP : SAVE écrit avec le RespWriter fourni, qui prend un OutputStream.
--->
-
----
-
-## 🔵 Sauvegarder sans jamais tout perdre
-
-```java
-Path tmp = Files.createTempFile(file.getParent(), "save-", ".tmp");  // même dossier
-try {
-    Files.writeString(tmp, content);
-    Files.move(tmp, file, ATOMIC_MOVE, REPLACE_EXISTING);   // d'un seul coup
-} finally {
-    Files.deleteIfExists(tmp);
-}
-```
-
-- Tué au milieu d'un `writeString` : fichier vide, ancienne sauvegarde perdue
-- Avec le renommage atomique : l'ancienne version **ou** la nouvelle, jamais un mélange
-- 🔒 Nom de fichier venu de l'extérieur : `normalize()` puis `startsWith(dossier)` (CWE-22)
-- Tests : `@TempDir`, un dossier neuf pour chaque test
-
-<div class="support">📖 Support §5.4 à §5.6 — écriture atomique, CWE-22, @TempDir</div>
-
-<!--
-Durée : 3 min
-Question à la salle : que reste-t-il sur le disque si le courant coupe pendant writeString ?
-Lien TP : §4 et §5 de l'énoncé de la séance 3 (SAVE), puis CONFIG SET dbfilename en séance 4.
+Durée : 2,5 min
+Message : la donnée a changé la STRUCTURE de la requête (CWE-89, Injection dans l'OWASP Top 10). Variantes : admin' -- (contourne un login), UNION SELECT (lit d'autres tables).
+Avec ?, la base reçoit la structure, puis la valeur séparément : elle cherche un client qui s'appelle littéralement ' OR '1'='1.
+Pièges : les filtres maison (retirer les apostrophes) sont contournés ; un ? ne remplace pas un nom de colonne (ORDER BY ?) : liste blanche avec un switch (support §5.8).
+Lien S1 : c'est la liste blanche et la validation des entrées, appliquées au SQL.
 -->
 
 ---
 
 ## Ce qu'il faut retenir
 
-- **Lambda** : implémentation concise d'une interface à une méthode ; `Integer::sum`, `Order::getTotal`
-- **Stream** : source → intermédiaires paresseuses → **une** terminale ; `toList()` non modifiable
-- Montants : `reduce(BigDecimal.ZERO, BigDecimal::add)` ; groupes : `groupingBy` + `counting`
-- `OrderNotFoundException` (unchecked) si la commande **doit** exister, sinon `Optional`
+- **Lambda** : implémentation courte d'une interface à une méthode ; `Order::getTotal`
+- **Stream** : source → intermédiaires (paresseuses) → **une** terminale ; `toList()` non modifiable
+- Montants : `reduce(BigDecimal.ZERO, BigDecimal::add)` ; groupes : `groupingBy`
+- Exception métier (unchecked) si l'objet **doit** exister, sinon `Optional`
 - **Jamais** de `catch` vide, de `return 0` ou `null` par défaut, de `printStackTrace`
-- 🔒 Détail dans les logs, message neutre à l'utilisateur ; ni données personnelles ni `\n` bruts
-- Fichiers : `Path` + `Files`, flux fermés par try-with-resources, sauvegarde par renommage atomique
+- 🔒 Détail dans les logs, message neutre à l'utilisateur ; SQL : **toujours** des `?`
 
 <!--
 Durée : 2 min
-Question à la salle : pour chaque ligne, un étudiant donne un exemple FoodFast.
+Question à la salle : quelle différence entre findOrderById et getOrderById ? (Optional si l'absence est normale, exception si la commande doit exister)
 -->
 
 ---
 
 ## Pour aller plus loin
 
-- 🔵 Support §2.9 à §2.11 : `flatMap`, `toMap` et collisions de clés, streams parallèles
-- 🟣 Support §2.12 : Gatherers (JDK 24), lots de livraisons avec `windowFixed`
-- 🟣 Support §3.10 et §3.11 : exceptions checked dans les lambdas, variable `_`
-- Annexe A du support : le modèle FoodFast complet de la séance
-- dev.java · OWASP Logging et Error Handling Cheat Sheets · SEI CERT (ERR00-J, ERR01-J)
+Dans le support détaillé :
 
-> Séance 4 : concurrence et JDBC, sous l'angle « le bug et la faille ».
+- 🛠️ Un atelier « À vous » par partie : §1.8, §2.13, §3.12, §5.10
+- 🔵 `flatMap`, `toMap` et ses collisions, streams parallèles (§2.9 à §2.11)
+- 🟣 Gatherers (§2.12), exceptions checked dans les lambdas (§3.10)
+- 🔒 Injection dans les logs (§4.4), secrets et moindre privilège (§5.3)
+- 🔵 Transactions (§5.9), fichiers (§6)
+
+<div class="support">📖 Support §7 — Ce qu'il faut retenir · §8 — Ressources</div>
 
 <!--
-Durée : 1 min
+Durée : 0,5 min
+Message : les ateliers du support sont le bon moyen de s'entraîner sur ce qui n'est pas dans le TP.
+-->
+
+---
+
+## 🛠️ TP — la suite (35 min)
+
+1. Reprenez là où vous en étiez : §3, puis §4 de la séance 2.
+2. `ShellTest`, `CommandTest`, `HelpTest` verts, sans `@Disabled`.
+3. Socle fini ? 🔵 §5 et §6, ou l'atelier streams.
+4. Un commit à chaque test qui passe.
+
+<!--
+Durée : 35 min (hors budget du cours)
+Repérer ceux qui n'ont pas fini le §2 : c'est la priorité, le rendu de la S4 en dépend.
+-->
+
+---
+
+## Avant de partir — 5 minutes
+
+- `mvn test`, commit, et **push** sur votre dépôt GitHub
+- Pas fini le socle (S1 et S2, §0 à §4) ? Finissez-le avant la séance 4
+- Séance 4 : 40 min de cours (plusieurs clients à la fois), puis le **rendu**
+- Le TP est **noté**, avec des questions à l'oral : expliquer votre code, puis le modifier
+
+> Pas de code que vous ne savez pas expliquer dans votre dépôt.
+
+<!--
+Durée : 5 min
+Vérifier que chacun a poussé. Noter ceux qui sont encore loin du §4 de la S2 : les relancer avant la S4.
+S'il reste du temps : projeter le corrigé du QCM, juste après cette slide (annexe du deck enseignant).
+enseignant: prive/qcms/s3-qcm-note-s2-corrige.md
 -->

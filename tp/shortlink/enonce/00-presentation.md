@@ -26,10 +26,10 @@ Au fil des séances, ShortLink devient une vraie application :
 |---|---|---|
 | [1](seance1.md) | Valider les codes et les URL, fabriquer les codes, la console | `String`, boucles, `switch`, méthodes, `Map`, JUnit |
 | [2](seance2.md) | Une architecture objet : un `record` pour les liens, une classe par commande | classes, encapsulation, `record`, héritage, classes abstraites, polymorphisme, `Optional` |
-| 3 | Des erreurs propres, des statistiques, une base de données | interfaces, exceptions, streams, JDBC, injection SQL |
-| 4 | Le rendu. En bonus : un vrai serveur web qui redirige, plusieurs clients | threads, HTTP |
+| 3 | Pas de nouvel énoncé : vous finissez le socle de la séance 2 (§0 à §4), puis ses exercices 🔵 et 🟣. Fini ? La [fiche bonus](bonus.md) | |
+| 4 | Le rendu, avec des questions à l'oral sur votre code. En attendant votre tour : la [fiche bonus](bonus.md) | |
 
-Les énoncés des séances 3 et 4 arrivent avant chaque séance. Pas de nouveau projet à chaque séance : vous continuez **le vôtre**.
+Pas de nouveau projet à chaque séance : vous continuez **le vôtre**.
 
 ## Et Mini-Redis ?
 
@@ -66,7 +66,7 @@ Vous devez voir `BUILD SUCCESS` et `Tests run: 41, Failures: 0, Errors: 0, Skipp
 
 | Fichier | Rôle |
 |---|---|
-| `Main.java` | La console : lit ce que vous tapez, affiche la réponse. **Fourni, rien à changer.** |
+| `Main.java` | La console : lit ce que vous tapez, affiche la réponse. **Fourni, rien à changer** (sauf le bonus B6). |
 | `Shell.java` | Exécute les commandes. `add` est écrite, pour servir de modèle : vous écrivez les autres |
 | `Codes.java` | Les codes courts : méthodes à écrire |
 | `Urls.java` | Les URL : méthodes à écrire |
@@ -101,6 +101,6 @@ Ne modifiez pas les tests fournis pour les faire passer : c'est votre code qui d
 
 - le **rendu de la séance 1** ([consigne](rendu-seance1.md)) ;
 - un **QCM noté** en début de séance 2 (sur la séance 1) et en début de séance 3 (sur la séance 2) ;
-- le **TP rendu et noté en séance 4** : le socle des séances 1 à 3, la partie de la séance 4 en bonus. Pendant la séance, l'enseignant passe vous poser quelques questions sur votre code.
+- le **TP rendu et noté en séance 4** : le socle des séances 1 et 2 (§0 à §4 de chaque énoncé), les exercices 🔵 et 🟣 en bonus. Pendant la séance, l'enseignant passe vous poser quelques questions sur votre code.
 
 En fin de séances 2 et 3, poussez votre dépôt : ce n'est pas noté, mais l'enseignant voit qui avance et qui a besoin d'aide.

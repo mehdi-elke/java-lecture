@@ -1,21 +1,28 @@
 # Séance 3 — Rendre l'application intelligente et robuste
 
 > **Objectifs** :
-> - **AA5** : transformer et agréger des données avec les lambdas et l'API Stream.
-> - **AA6** : gérer les erreurs avec des exceptions métier, sans masquer les erreurs ni divulguer d'information.
+> - **AA5** — Transformer et agréger des données avec les lambdas et l'API Stream.
+> - **AA6** — Gérer les erreurs avec des exceptions métier, sans masquer les erreurs ni divulguer d'information.
+> - **AA7** (en partie) — Reconnaître et corriger une injection SQL.
 >
 > **Prérequis** : séance 1 (bases du langage) et séance 2 (classes, encapsulation, `record`, `enum`, `BigDecimal`, héritage, interfaces et `Discount`, collections, `Optional`).
 >
-> **Comment lire ce support** : 🟢 indispensable · 🔵 pour approfondir · 🟣 bonus · 🔒 sécurité
+> **Comment lire ce support** : 🟢 indispensable · 🔵 pour approfondir · 🟣 bonus · 🔒 sécurité · 🛠️ atelier, à faire sur votre machine
 
-En séance 2, vous avez construit le **modèle** de FoodFast : des plats, des clients, des commandes, une plateforme qui les range dans une `Map`. Ce modèle est solide, mais il est encore « muet » : il ne sait pas répondre à des questions comme « quel est le chiffre d'affaires du jour ? » ou « combien de commandes sont en attente ? ». Et il ne dit rien de ce qui se passe quand quelque chose tourne mal.
+**Deux parcours.** Vous découvrez Java ? Concentrez-vous sur le 🟢 et le 🔒, et faites l'atelier **🛠️ À vous** qui termine chaque partie (§1.8, §2.13, §3.12, §5.10) : c'est en tapant et en exécutant le code qu'on apprend. Vous connaissez déjà Java ? Survolez les bases, puis visez `flatMap` et `toMap` (§2.9, §2.10), les Gatherers (§2.12), les exceptions checked dans les lambdas (§3.10), les transactions (§5.9), les fichiers (§6) et les défis 🟣 du §8.
 
-Cette séance s'attaque aux deux sujets :
+En séance 2, vous avez construit le **modèle** de l'appli de livraison : des plats, des clients, des commandes, une plateforme qui les range dans une `Map`. Ce modèle est solide, mais il est encore « muet » : il ne sait pas répondre à des questions comme « quel est le chiffre d'affaires du jour ? » ou « combien de commandes sont en attente ? ». Et il ne dit rien de ce qui se passe quand quelque chose tourne mal.
+
+Cette séance s'attaque à ces sujets :
 
 1. **Des interfaces aux lambdas** : passer du comportement « emballé dans une classe » au comportement passé en paramètre.
 2. **L'API Stream** : interroger les collections de façon déclarative.
 3. **Les exceptions** : signaler une erreur proprement, et ne jamais la masquer.
 4. **Journaliser sans fuir** : `System.Logger`, et les erreurs de sécurité classiques autour des messages d'erreur et des logs.
+5. **JDBC et injection SQL** : lire une base de données, et la faille la plus célèbre du web.
+6. 🔵 **Les fichiers** : hors séance, pour ceux qui veulent aller plus loin.
+
+**En séance, le cours est coupé en deux.** Avant le TP : parties 1 et 2 (lambdas et streams). Après la deuxième pause : parties 3, 4 et 5 (exceptions, journalisation, JDBC en trois slides). Le TP de la séance reste celui de la séance 2 : finir le socle, jusqu'au §4.
 
 ### Comment exécuter les exemples
 
@@ -245,7 +252,7 @@ void main() {
 
 Vous n'aurez presque jamais besoin d'écrire vos propres interfaces fonctionnelles : le paquet [`java.util.function`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/package-summary.html) en fournit une quarantaine. Cinq suffisent pour 90 % des usages :
 
-| Interface | Méthode abstraite | Rôle | Exemple FoodFast |
+| Interface | Méthode abstraite | Rôle | Exemple |
 |---|---|---|---|
 | `Predicate<T>` | `boolean test(T t)` | **tester** une condition | la commande est-elle en attente ? |
 | `Function<T, R>` | `R apply(T t)` | **transformer** un `T` en `R` | commande → son total |
@@ -379,6 +386,107 @@ void main() {
 ```
 
 **Quand préférer la référence de méthode ?** Quand elle est plus lisible que la lambda. `Order::getTotal` se lit mieux que `o -> o.getTotal()`. En revanche, `o -> o.getStatus() == OrderStatus.PENDING` n'a pas d'équivalent en référence de méthode, et c'est très bien ainsi : n'inventez pas une méthode juste pour pouvoir écrire `::`.
+
+### 1.8 🛠️ À vous
+
+> ⏱️ 20 min, sur votre machine. Chaque exercice est un *compact source file* : `java Nom.java`.
+
+**Exercice 1 — Prédire, puis vérifier** (⏱️ 5 min)
+
+Écrivez d'abord sur papier les quatre lignes affichées. Lancez ensuite le programme.
+
+```java
+// Fichier : PredictLambdas.java
+interface Discount {
+    BigDecimal apply(BigDecimal total);
+}
+
+void main() {
+    Discount none = t -> t;
+    Discount minusTwo = t -> t.subtract(new BigDecimal("2.00"));
+    Predicate<BigDecimal> isBig = t -> t.compareTo(new BigDecimal("30")) >= 0;
+    Function<String, Integer> length = s -> s.length();
+
+    BigDecimal total = new BigDecimal("31.50");
+    IO.println(none.apply(total));
+    IO.println(minusTwo.apply(total));
+    IO.println(isBig.test(minusTwo.apply(total)));
+    IO.println(length.apply("Margherita"));
+}
+```
+
+<details>
+<summary>Solution de l'exercice 1</summary>
+
+| Ligne | Résultat | Pourquoi |
+|---|---|---|
+| `none.apply(total)` | `31.50` | la lambda rend son paramètre tel quel |
+| `minusTwo.apply(total)` | `29.50` | `31.50 - 2.00` |
+| `isBig.test(...)` | `false` | `29.50` n'est pas `>= 30` |
+| `length.apply("Margherita")` | `10` | `Function<String, Integer>` : prend une `String`, rend un `Integer` |
+
+Une lambda ne fait rien tant qu'on n'appelle pas sa méthode : `apply`, `test`… (§1.6).
+
+</details>
+
+**Exercice 2 — Écrire ses lambdas** (⏱️ 10 min)
+
+Dans `MenuLambdas.java`, partez de cette liste de plats :
+
+```java
+List<String> menu = new ArrayList<>(List.of("Burger", "Salade César", "Tiramisu", "Pho"));
+```
+
+Écrivez, chacune dans une variable :
+1. un `Predicate<String>` `isLong` : le nom a plus de 6 caractères ;
+2. un `Function<String, String>` `shout` : le nom en majuscules ;
+3. un `Comparator<String>` `byLength` : du nom le plus court au plus long.
+
+Puis affichez `isLong.test("Pho")`, `shout.apply("Pho")`, triez `menu` avec `menu.sort(byLength)` et affichez-le. Résultat attendu :
+
+```text
+false
+PHO
+[Pho, Burger, Tiramisu, Salade César]
+```
+
+<details>
+<summary>Solution de l'exercice 2</summary>
+
+```java
+// Fichier : MenuLambdas.java
+void main() {
+    List<String> menu = new ArrayList<>(List.of("Burger", "Salade César", "Tiramisu", "Pho"));
+
+    Predicate<String> isLong = name -> name.length() > 6;
+    Function<String, String> shout = name -> name.toUpperCase();
+    Comparator<String> byLength = (a, b) -> Integer.compare(a.length(), b.length());
+
+    IO.println(isLong.test("Pho"));
+    IO.println(shout.apply("Pho"));
+    menu.sort(byLength);
+    IO.println(menu);
+}
+```
+
+`List.of(...)` rend une liste non modifiable : on la copie dans une `ArrayList` pour pouvoir la trier. `Integer.compare(a, b)` rend un nombre négatif, nul ou positif : c'est ce qu'attend un `Comparator`.
+
+</details>
+
+**Exercice 3 — Des références de méthodes** (⏱️ 5 min)
+
+Dans votre solution de l'exercice 2, remplacez chaque lambda qui ne fait qu'appeler une méthode par une référence de méthode (§1.7). Lesquelles peuvent l'être ?
+
+<details>
+<summary>Solution de l'exercice 3</summary>
+
+- `shout` : `name -> name.toUpperCase()` devient `String::toUpperCase`.
+- `byLength` : `Comparator.comparing(String::length)`, qui fabrique le comparateur à partir de la clé à comparer (§2.4).
+- `isLong` : non. `name.length() > 6` fait un calcul de plus qu'un simple appel de méthode.
+
+La référence de méthode n'est pas obligatoire : gardez la forme la plus lisible.
+
+</details>
 
 ---
 
@@ -856,7 +964,7 @@ void main() {
 }
 ```
 
-Autre piège de `toMap` : une **valeur `null`** lève une `NullPointerException` (contrairement à `HashMap.put`). Les records FoodFast refusent déjà `null` dans leur constructeur, ce qui vous protège.
+Autre piège de `toMap` : une **valeur `null`** lève une `NullPointerException` (contrairement à `HashMap.put`). Les records du modèle refusent déjà `null` dans leur constructeur, ce qui vous protège.
 
 ### 2.11 🔵 Streams parallèles : pourquoi les éviter par défaut
 
@@ -890,7 +998,7 @@ L'API Stream a un nombre fixe d'opérations intermédiaires. Depuis le JDK 24 ([
 | `scan(init, f)` | cumul progressif (chaque étape intermédiaire est émise) |
 | `fold(init, f)` | cumul final (un seul élément émis) |
 
-**Exemple FoodFast** : un livreur emporte au plus deux commandes par tournée. On veut découper les commandes prêtes en lots de deux, et suivre le chiffre d'affaires cumulé.
+**Exemple** : un livreur emporte au plus deux commandes par tournée. On veut découper les commandes prêtes en lots de deux, et suivre le chiffre d'affaires cumulé.
 
 ```java
 // Fichier : DeliveryBatches.java
@@ -916,6 +1024,159 @@ void main() {
 ```
 
 Pour aller plus loin, on peut écrire son propre `Gatherer` (par exemple « dédoublonner selon une clé » ou « limiter le débit ») : voir la JEP 485.
+
+### 2.13 🛠️ À vous
+
+> ⏱️ 25 min, sur votre machine. Chaque exercice est un *compact source file* : `java Nom.java`. Ils utilisent tous le même petit jeu de données, sans le modèle de l'annexe A.
+
+```java
+record Sale(String customer, String dish, BigDecimal total, String status) { }
+
+List<Sale> sales = List.of(
+        new Sale("Alice", "Margherita", new BigDecimal("25.00"), "DELIVERED"),
+        new Sale("Bob", "Burger", new BigDecimal("11.90"), "DELIVERED"),
+        new Sale("Alice", "Salade César", new BigDecimal("9.80"), "PENDING"),
+        new Sale("Chloé", "Margherita", new BigDecimal("37.50"), "DELIVERED"),
+        new Sale("Bob", "Tiramisu", new BigDecimal("6.50"), "CANCELLED"));
+```
+
+**Exercice 1 — Prédire, puis vérifier** (⏱️ 5 min)
+
+Écrivez sur papier les trois lignes affichées, puis lancez.
+
+```java
+// Fichier : PredictStreams.java
+record Sale(String customer, String dish, BigDecimal total, String status) { }
+
+void main() {
+    List<Sale> sales = List.of(
+            new Sale("Alice", "Margherita", new BigDecimal("25.00"), "DELIVERED"),
+            new Sale("Bob", "Burger", new BigDecimal("11.90"), "DELIVERED"),
+            new Sale("Alice", "Salade César", new BigDecimal("9.80"), "PENDING"),
+            new Sale("Chloé", "Margherita", new BigDecimal("37.50"), "DELIVERED"),
+            new Sale("Bob", "Tiramisu", new BigDecimal("6.50"), "CANCELLED"));
+
+    IO.println(sales.stream()
+            .filter(s -> s.status().equals("DELIVERED"))
+            .count());
+    IO.println(sales.stream()
+            .map(Sale::dish)
+            .filter(d -> d.startsWith("M"))
+            .toList());
+    IO.println(sales.stream()
+            .anyMatch(s -> s.total().compareTo(new BigDecimal("30")) > 0));
+}
+```
+
+<details>
+<summary>Solution de l'exercice 1</summary>
+
+```text
+3
+[Margherita, Margherita]
+true
+```
+
+- `count()` compte ce qui reste après `filter` : les trois ventes `DELIVERED`.
+- `map(Sale::dish)` transforme chaque vente en son nom de plat ; `filter` garde ceux qui commencent par `M`. Les doublons restent : un stream ne les retire pas tout seul (il faudrait `distinct()`).
+- `anyMatch` : au moins une vente de plus de 30 € ? Oui, celle de Chloé (§2.5).
+
+</details>
+
+**Exercice 2 — Trois questions, trois pipelines** (⏱️ 12 min)
+
+Dans `SalesStats.java`, avec la même liste `sales`, affichez :
+1. les clients qui ont eu une vente livrée (`DELIVERED`), **sans doublon**, dans l'ordre alphabétique ;
+2. le chiffre d'affaires des ventes livrées, avec `reduce` (§2.6) ;
+3. les deux plus grosses ventes (le nom du client et le total), de la plus grande à la plus petite (§2.4).
+
+Résultat attendu :
+
+```text
+[Alice, Bob, Chloé]
+74.40
+[Chloé 37.50, Alice 25.00]
+```
+
+<details>
+<summary>Solution de l'exercice 2</summary>
+
+```java
+// Fichier : SalesStats.java
+record Sale(String customer, String dish, BigDecimal total, String status) { }
+
+void main() {
+    List<Sale> sales = List.of(
+            new Sale("Alice", "Margherita", new BigDecimal("25.00"), "DELIVERED"),
+            new Sale("Bob", "Burger", new BigDecimal("11.90"), "DELIVERED"),
+            new Sale("Alice", "Salade César", new BigDecimal("9.80"), "PENDING"),
+            new Sale("Chloé", "Margherita", new BigDecimal("37.50"), "DELIVERED"),
+            new Sale("Bob", "Tiramisu", new BigDecimal("6.50"), "CANCELLED"));
+
+    // 1. distinct retire les doublons, sorted trie dans l'ordre naturel (alphabétique)
+    List<String> customers = sales.stream()
+            .filter(s -> s.status().equals("DELIVERED"))
+            .map(Sale::customer)
+            .distinct()
+            .sorted()
+            .toList();
+    IO.println(customers);
+
+    // 2. jamais de double pour un montant : reduce avec BigDecimal
+    BigDecimal revenue = sales.stream()
+            .filter(s -> s.status().equals("DELIVERED"))
+            .map(Sale::total)
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+    IO.println(revenue);
+
+    // 3. trier par total décroissant, garder les deux premiers
+    List<String> top2 = sales.stream()
+            .sorted(Comparator.comparing(Sale::total).reversed())
+            .limit(2)
+            .map(s -> s.customer() + " " + s.total())
+            .toList();
+    IO.println(top2);
+}
+```
+
+</details>
+
+**Exercice 3 — Grouper** (⏱️ 8 min)
+
+Toujours avec `sales`, construisez une `Map<String, Long>` qui donne le nombre de ventes par client (§2.7), puis affichez le nombre de ventes de Bob. Attendu : `2`.
+
+🔵 Pour aller plus loin : le chiffre d'affaires par client, avec `Collectors.reducing(BigDecimal.ZERO, Sale::total, BigDecimal::add)` comme second argument de `groupingBy`.
+
+<details>
+<summary>Solution de l'exercice 3</summary>
+
+```java
+// Fichier : SalesByCustomer.java
+record Sale(String customer, String dish, BigDecimal total, String status) { }
+
+void main() {
+    List<Sale> sales = List.of(
+            new Sale("Alice", "Margherita", new BigDecimal("25.00"), "DELIVERED"),
+            new Sale("Bob", "Burger", new BigDecimal("11.90"), "DELIVERED"),
+            new Sale("Alice", "Salade César", new BigDecimal("9.80"), "PENDING"),
+            new Sale("Chloé", "Margherita", new BigDecimal("37.50"), "DELIVERED"),
+            new Sale("Bob", "Tiramisu", new BigDecimal("6.50"), "CANCELLED"));
+
+    Map<String, Long> countByCustomer = sales.stream()
+            .collect(Collectors.groupingBy(Sale::customer, Collectors.counting()));
+    IO.println(countByCustomer.get("Bob"));                    // 2
+
+    // 🔵 chiffre d'affaires par client
+    Map<String, BigDecimal> revenueByCustomer = sales.stream()
+            .collect(Collectors.groupingBy(Sale::customer,
+                    Collectors.reducing(BigDecimal.ZERO, Sale::total, BigDecimal::add)));
+    IO.println(revenueByCustomer.get("Alice"));                // 34.80
+}
+```
+
+On affiche une seule valeur, avec `get` : l'ordre d'affichage d'une `Map` issue de `groupingBy` n'est pas garanti.
+
+</details>
 
 ---
 
@@ -1002,7 +1263,7 @@ try {
 
 **Où attraper ?** Là où l'on **sait quoi faire** de l'erreur. Typiquement à la **frontière** du programme : là où une saisie utilisateur entre (on la refuse avec un message clair), là où l'on répond à une requête (on renvoie une erreur propre). Au milieu du code métier, on laisse le plus souvent remonter.
 
-**Exemple FoodFast** : un client saisit une quantité et une date de livraison souhaitée. Les deux peuvent être mal formées.
+**Exemple** : un client saisit une quantité et une date de livraison souhaitée. Les deux peuvent être mal formées.
 
 ```java
 // Fichier : ParseInput.java
@@ -1053,11 +1314,11 @@ void main() {
 
 ### 3.4 🟢 try-with-resources
 
-**Le problème.** Un fichier, une connexion réseau, une connexion à la base (séance 4) sont des **ressources** : elles doivent être fermées, même si une exception survient au milieu. Avec `finally`, c'est verbeux et facile à rater.
+**Le problème.** Un fichier, une connexion réseau, une connexion à la base (§5) sont des **ressources** : elles doivent être fermées, même si une exception survient au milieu. Avec `finally`, c'est verbeux et facile à rater.
 
 **La solution.** Toute classe qui implémente `AutoCloseable` peut être déclarée entre parenthèses après `try`. Java appelle `close()` automatiquement à la sortie du bloc, quoi qu'il arrive.
 
-**Exemple FoodFast** : charger le menu depuis un fichier CSV. `Files.lines` rend un `Stream<String>` adossé au fichier ouvert : c'est l'un des rares streams qu'il **faut** fermer.
+**Exemple** : charger le menu depuis un fichier CSV. `Files.lines` rend un `Stream<String>` adossé au fichier ouvert : c'est l'un des rares streams qu'il **faut** fermer.
 
 ```java
 // Fichier : MenuLoader.java
@@ -1508,6 +1769,176 @@ void main() {
 
 > **Attention** : `catch (XxxException _)` ne doit pas devenir une façon élégante d'**avaler** une exception (section 3.8). Il est légitime seulement quand l'exception est une réponse attendue et entièrement traitée (ici : « non, ce n'est pas un nombre »). Et l'astuce du tableau `int[] total` sert uniquement à illustrer `_` : pour sommer, préférez `cart.values().stream().mapToInt(Integer::intValue).sum()`.
 
+### 3.12 🛠️ À vous
+
+> ⏱️ 25 min, sur votre machine. Chaque exercice est un *compact source file* : `java Nom.java`.
+
+**Exercice 1 — Prédire, puis vérifier** (⏱️ 5 min)
+
+Écrivez sur papier les lignes affichées par chaque appel, puis lancez.
+
+```java
+// Fichier : PredictExceptions.java
+String check(String text) {
+    try {
+        int quantity = Integer.parseInt(text);
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("quantité négative ou nulle");
+        }
+        return "OK " + quantity;
+    } catch (NumberFormatException e) {
+        return "pas un nombre";
+    } catch (IllegalArgumentException e) {
+        return "refusé : " + e.getMessage();
+    } finally {
+        IO.println("(vérifié : " + text + ")");
+    }
+}
+
+void main() {
+    IO.println(check("3"));
+    IO.println(check("abc"));
+    IO.println(check("0"));
+}
+```
+
+<details>
+<summary>Solution de l'exercice 1</summary>
+
+```text
+(vérifié : 3)
+OK 3
+(vérifié : abc)
+pas un nombre
+(vérifié : 0)
+refusé : quantité négative ou nulle
+```
+
+- Le `finally` s'exécute **toujours**, même quand le `try` ou le `catch` fait un `return`. Il s'exécute avant que `main` affiche le résultat : c'est pour cela que « (vérifié : …) » vient en premier.
+- `"abc"` : `parseInt` lève une `NumberFormatException`, attrapée par le premier `catch`.
+- `NumberFormatException` est une sous-classe d'`IllegalArgumentException` : son `catch` doit venir **avant**, sinon le code ne compile pas (§3.3).
+
+</details>
+
+**Exercice 2 — Ne pas avaler, envelopper** (⏱️ 10 min)
+
+Ce code avale l'erreur : une quantité mal tapée devient `0`, et personne ne le saura.
+
+```java
+int parseQuantity(String text) {
+    try {
+        return Integer.parseInt(text);
+    } catch (NumberFormatException e) {
+        return 0;   // ❌ valeur magique
+    }
+}
+```
+
+Dans `Quantities.java`, réécrivez `parseQuantity` pour qu'elle :
+- lève une `IllegalArgumentException("Quantité invalide : " + text, e)` si le texte n'est pas un nombre, **en gardant la cause** `e` (§3.9) ;
+- lève une `IllegalArgumentException("Quantité hors bornes : " + n)` si le nombre n'est pas entre 1 et 20.
+
+Le `main` essaie `"3"`, `"abc"`, `"50"`, et affiche le message (et la cause, s'il y en a une) sans planter. Attendu :
+
+```text
+3
+Quantité invalide : abc (cause : NumberFormatException)
+Quantité hors bornes : 50
+```
+
+<details>
+<summary>Solution de l'exercice 2</summary>
+
+```java
+// Fichier : Quantities.java
+int parseQuantity(String text) {
+    int n;
+    try {
+        n = Integer.parseInt(text);
+    } catch (NumberFormatException e) {
+        throw new IllegalArgumentException("Quantité invalide : " + text, e); // la cause est gardée
+    }
+    if (n < 1 || n > 20) {
+        throw new IllegalArgumentException("Quantité hors bornes : " + n);
+    }
+    return n;
+}
+
+void main() {
+    for (String text : List.of("3", "abc", "50")) {
+        try {
+            IO.println(parseQuantity(text));
+        } catch (IllegalArgumentException e) {
+            String cause = e.getCause() == null
+                    ? ""
+                    : " (cause : " + e.getCause().getClass().getSimpleName() + ")";
+            IO.println(e.getMessage() + cause);
+        }
+    }
+}
+```
+
+Le `try` n'entoure que la ligne qui peut lever l'exception. La vérification des bornes est un simple `if` : on ne se sert pas d'une exception pour la lever puis l'attraper dans la même méthode.
+
+</details>
+
+**Exercice 3 — Une exception métier** (⏱️ 10 min)
+
+Dans `MenuLookup.java`, écrivez :
+- une exception `DishNotFoundException`, **unchecked**, dont le message est `"Plat introuvable : " + name` ;
+- une classe `Menu` qui garde une `Map<String, BigDecimal>` des prix, avec deux méthodes (§3.6) :
+  - `Optional<BigDecimal> findPrice(String name)` : l'absence est un résultat normal (barre de recherche) ;
+  - `BigDecimal getPrice(String name)` : le plat **doit** exister, sinon `DishNotFoundException`.
+
+Le `main` affiche `findPrice("Pho")`, puis `getPrice("Burger")`, puis appelle `getPrice("Pho")` dans un `try`/`catch`. Attendu :
+
+```text
+Optional.empty
+11.90
+Plat introuvable : Pho
+```
+
+<details>
+<summary>Solution de l'exercice 3</summary>
+
+```java
+// Fichier : MenuLookup.java
+class DishNotFoundException extends RuntimeException {
+    DishNotFoundException(String name) {
+        super("Plat introuvable : " + name);
+    }
+}
+
+class Menu {
+    private final Map<String, BigDecimal> prices = Map.of(
+            "Margherita", new BigDecimal("12.50"),
+            "Burger", new BigDecimal("11.90"));
+
+    Optional<BigDecimal> findPrice(String name) {
+        return Optional.ofNullable(prices.get(name));
+    }
+
+    BigDecimal getPrice(String name) {
+        return findPrice(name).orElseThrow(() -> new DishNotFoundException(name));
+    }
+}
+
+void main() {
+    Menu menu = new Menu();
+    IO.println(menu.findPrice("Pho"));
+    IO.println(menu.getPrice("Burger"));
+    try {
+        menu.getPrice("Pho");
+    } catch (DishNotFoundException e) {
+        IO.println(e.getMessage());
+    }
+}
+```
+
+`getPrice` réutilise `findPrice` : la recherche n'est écrite qu'une fois. `extends RuntimeException` la rend unchecked : aucun `throws` dans les signatures.
+
+</details>
+
 ---
 
 ## 4. Journaliser sans fuir
@@ -1516,7 +1947,7 @@ void main() {
 
 **Le problème.** `e.printStackTrace()` et `System.out.println` écrivent sur la console, sans date, sans niveau de gravité, sans possibilité de filtrer ni de rediriger. En production, cette sortie est perdue ou mélangée à tout le reste. Et, pire, une pile d'appels affichée **à l'utilisateur** révèle le fonctionnement interne de l'application (section 4.2).
 
-**La solution : un logger.** Un *logger* écrit des messages **datés**, avec un **niveau** et le **nom de la classe** d'origine, vers une destination configurable (console, fichier, outil de supervision). Le JDK en fournit un, sans dépendance : [`System.Logger`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/System.Logger.html).
+**La solution : un logger.** Un *logger* écrit des messages **datés**, avec un **niveau** et le **nom de la classe** d'origine, vers une destination configurable (console, fichier, outil de supervision). Le JDK en fournit un, sans dépendance : [`System.Logger`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/System.Logger.html), [`java.sql`](https://docs.oracle.com/en/java/javase/25/docs/api/java.sql/java/sql/package-summary.html).
 
 | Niveau | Usage |
 |---|---|
@@ -1649,7 +2080,7 @@ void main() {
     // Une recherche qui tombe en panne : la base de données ne répond pas
     Function<String, Order> brokenDatabase = id -> {
         throw new IllegalStateException(
-                "Connexion refusée : jdbc:postgresql://db-prod-02:5432/foodfast (user=ff_admin)");
+                "Connexion refusée : jdbc:postgresql://db-prod-02:5432/livraison (user=dlv_admin)");
     };
     var endpoint = new OrderEndpoint(brokenDatabase);
 
@@ -1736,11 +2167,835 @@ WARNING: Commande introuvable : order-42_INFO: Remboursement de 500 EUR valide p
 
 ---
 
-## 5. Lire et écrire des fichiers
+## 5. JDBC et injection SQL
+
+> **En séance, trois slides** : se connecter et lire avec un `PreparedStatement` (§5.2, §5.5, §5.6), l'injection SQL (§5.7), les secrets hors du code (§5.3). Le reste de cette partie est là pour approfondir : JDBC n'est pas dans le TP, et l'injection SQL est la seule notion de cette partie qui sera évaluée (savoir la reconnaître et la corriger).
+
+### 5.1 🟢 Pourquoi une base de données ? JDBC et H2
+
+**Le problème.** Les commandes de `DeliveryPlatform` vivent dans une `Map` en mémoire : un redémarrage du serveur, et tout est perdu. Et deux serveurs ne partagent pas leur mémoire.
+
+**La solution** : une **base de données relationnelle**. Java y accède avec **JDBC** (*Java Database Connectivity*), l'API standard du paquet `java.sql`, présente dans le JDK depuis 1997. Tous les outils de plus haut niveau (JPA, Hibernate, Spring Data) reposent sur JDBC.
+
+```
+Votre code ──► API JDBC (java.sql : Connection, PreparedStatement, ResultSet)
+                  │
+                  ▼
+            Driver JDBC (un .jar fourni par l'éditeur : H2, PostgreSQL, MySQL…)
+                  │
+                  ▼
+            Base de données
+```
+
+Votre code ne dépend que de l'API `java.sql`. Changer de base, c'est changer de driver et d'URL.
+
+Dans ce cours, nous utilisons **H2**, une base écrite en Java qui peut fonctionner **en mémoire** : aucune installation, aucun serveur. Dans un projet Maven, il suffit d'une dépendance :
+
+```xml
+<dependency>
+    <groupId>com.h2database</groupId>
+    <artifactId>h2</artifactId>
+    <version>2.5.252</version>
+</dependency>
+```
+
+(Vérifiez la dernière version sur Maven Central. Une dépendance non mise à jour est une faille potentielle.)
+
+L'URL de connexion :
+
+```
+jdbc:h2:mem:livraison;DB_CLOSE_DELAY=-1
+│    │  │   │        └── garder la base tant que la JVM tourne
+│    │  │   │            (sinon elle disparaît à la fermeture de la dernière connexion)
+│    │  │   └── nom de la base
+│    │  └── en mémoire (« file » pour un fichier sur disque)
+│    └── driver H2
+└── protocole JDBC
+```
+
+Pour PostgreSQL, l'URL serait `jdbc:postgresql://localhost:5432/livraison`. Le reste du code est identique.
+
+### 5.2 🟢 Se connecter : `Connection` et try-with-resources
+
+Les trois objets JDBC à connaître :
+
+| Objet | Rôle | À fermer ? |
+|---|---|---|
+| `Connection` | la connexion à la base (une session réseau, coûteuse) | oui |
+| `PreparedStatement` | une requête SQL **précompilée**, avec des paramètres `?` | oui |
+| `ResultSet` | un curseur sur les lignes renvoyées par un `SELECT` | oui |
+
+Les trois sont `AutoCloseable` : on les ouvre **toujours** dans un try-with-resources (§3.4). Une connexion non fermée est une **fuite** : la base n'accepte qu'un nombre limité de connexions, et l'application finit par ne plus pouvoir s'y connecter du tout.
+
+```java
+// Fichier : H2Hello.java
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+
+void main() throws SQLException {
+    String url = "jdbc:h2:mem:livraison;DB_CLOSE_DELAY=-1";
+    // Identifiants lus dans l'environnement, avec une valeur par défaut pour la démo H2 (§5.3).
+    String user = System.getenv().getOrDefault("DELIVERY_DB_USER", "sa");
+    String password = System.getenv().getOrDefault("DELIVERY_DB_PASSWORD", "");
+
+    try (Connection conn = DriverManager.getConnection(url, user, password);
+         PreparedStatement ps = conn.prepareStatement("SELECT H2VERSION()");
+         ResultSet rs = ps.executeQuery()) {
+        rs.next();
+        IO.println("Connecté à H2 " + rs.getString(1));
+    } // rs, ps puis conn sont fermés, dans l'ordre inverse de leur ouverture
+}
+```
+
+`DriverManager` trouve tout seul le driver H2 présent dans le classpath. Il suffit que le `.jar` soit là.
+
+### 5.3 🔒 Identifiants hors du code et moindre privilège
+
+**Le problème.** L'ancienne version de ce cours contenait :
+
+```java
+String password = "secret"; // ❌ mot de passe codé en dur
+```
+
+Un mot de passe dans le code source finit **dans Git**, donc dans l'historique, dans chaque clone, chez chaque prestataire, et parfois sur un dépôt public. Des robots parcourent GitHub en permanence à la recherche de ces secrets. Supprimer la ligne dans un commit suivant ne sert à rien : l'historique la conserve. Un secret qui a fuité doit être **changé**.
+
+**La solution** : le code **lit** les identifiants dans son environnement d'exécution. En développement, ce sont des variables d'environnement (ou un fichier `.env` listé dans `.gitignore`). En production, c'est un gestionnaire de secrets (Vault, AWS Secrets Manager, secrets Kubernetes…), qui les injecte aussi sous forme de variables d'environnement ou de fichiers.
+
+```java
+// Fichier : DbConfigDemo.java
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+
+/** Configuration de la base, lue dans l'environnement. */
+record DbConfig(String url, String user, String password) {
+
+    static DbConfig fromEnvironment() {
+        return new DbConfig(
+                env("DELIVERY_DB_URL", "jdbc:h2:mem:livraison;DB_CLOSE_DELAY=-1"),
+                env("DELIVERY_DB_USER", "sa"),
+                env("DELIVERY_DB_PASSWORD", "")); // défaut acceptable UNIQUEMENT pour H2 en mémoire
+    }
+
+    private static String env(String name, String demoDefault) {
+        String value = System.getenv(name);
+        return value != null ? value : demoDefault;
+    }
+
+    Connection connect() throws SQLException {
+        return DriverManager.getConnection(url, user, password);
+    }
+
+    // 🔒 Le toString() généré par un record afficherait le mot de passe dans les logs (§4.3).
+    @Override
+    public String toString() {
+        return "DbConfig[url=" + url + ", user=" + user + ", password=***]";
+    }
+}
+
+void main() throws SQLException {
+    var config = DbConfig.fromEnvironment();
+    IO.println(config); // peut être journalisé sans risque
+    try (Connection conn = config.connect()) {
+        IO.println("Connexion ouverte : " + !conn.isClosed());
+    }
+}
+```
+
+> ❌ **Piège : le `toString()` des records.** Un `record` génère un `toString()` qui affiche **tous** ses composants. `log.log(INFO, "Config : " + config)` écrirait le mot de passe en clair dans les journaux. Redéfinissez `toString()` pour masquer les secrets.
+
+> 🔒 **Sécurité — En production, pas de valeur par défaut.** La valeur par défaut `""` n'a de sens que pour une base H2 en mémoire, jetable. En production, si la variable est absente, l'application doit **refuser de démarrer** avec un message clair (`IllegalStateException("Variable DELIVERY_DB_PASSWORD absente")`), plutôt que de tenter une connexion sans mot de passe.
+
+**Le moindre privilège.** Le compte utilisé par l'application ne doit avoir que les droits **nécessaires** : lire et insérer des commandes, pas supprimer des tables ni créer des utilisateurs. Si une injection SQL (§5.7) passe malgré tout, les dégâts sont limités à ce que ce compte peut faire. Le compte administrateur sert uniquement à créer le schéma, au déploiement.
+
+```java
+// Fichier : LeastPrivilege.java
+import java.security.SecureRandom;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.Base64;
+
+void main() throws SQLException {
+    String adminUrl = "jdbc:h2:mem:livraison;DB_CLOSE_DELAY=-1";
+    String appUrl = "jdbc:h2:mem:livraison"; // même base ; seul l'administrateur règle DB_CLOSE_DELAY
+
+    // Le mot de passe du compte applicatif est généré aléatoirement, jamais écrit dans le code.
+    byte[] random = new byte[24];
+    new SecureRandom().nextBytes(random);
+    String appPassword = Base64.getEncoder().encodeToString(random);
+
+    // 1. Au déploiement, l'administrateur crée le schéma et un compte aux droits limités.
+    try (Connection admin = DriverManager.getConnection(adminUrl,
+            System.getenv().getOrDefault("DELIVERY_DB_USER", "sa"),
+            System.getenv().getOrDefault("DELIVERY_DB_PASSWORD", ""));
+         Statement st = admin.createStatement()) {
+        st.execute("CREATE TABLE orders (id VARCHAR(64) PRIMARY KEY, customer_name VARCHAR(100))");
+        try (PreparedStatement ps = admin.prepareStatement("CREATE USER delivery_app PASSWORD ?")) {
+            ps.setString(1, appPassword);
+            ps.execute();
+        }
+        st.execute("GRANT SELECT, INSERT ON orders TO delivery_app"); // ni UPDATE, ni DELETE, ni DROP
+    }
+
+    // 2. L'application se connecte avec ce compte.
+    try (Connection app = DriverManager.getConnection(appUrl, "delivery_app", appPassword);
+         Statement st = app.createStatement()) {
+        st.executeUpdate("INSERT INTO orders VALUES ('order-1', 'Alice')");
+        IO.println("INSERT autorisé");
+        try {
+            st.execute("DROP TABLE orders");
+        } catch (SQLException e) {
+            IO.println("DROP TABLE refusé (code " + e.getErrorCode() + ")");
+        }
+    }
+}
+```
+
+```
+INSERT autorisé
+DROP TABLE refusé (code 90096)
+```
+
+### 5.4 🟢 Créer le schéma : du SQL lisible avec les text blocks
+
+Le SQL concaténé ligne à ligne (`"SELECT ... " + "FROM ... "`) est illisible et source d'erreurs (l'espace oublié en fin de ligne). Les **text blocks** (Java 15) permettent d'écrire le SQL comme dans un éditeur SQL :
+
+```java
+private static final String CREATE_TABLE = """
+        CREATE TABLE orders (
+            id            VARCHAR(64)   PRIMARY KEY,
+            customer_name VARCHAR(100)  NOT NULL,
+            total         DECIMAL(10,2) NOT NULL,
+            status        VARCHAR(20)   NOT NULL,
+            created_at    TIMESTAMP     NOT NULL
+        )
+        """;
+```
+
+L'indentation commune est retirée automatiquement : la position des `"""` fermants fixe la marge.
+
+Correspondance des types entre Java et SQL :
+
+| Java | SQL | Méthodes JDBC |
+|---|---|---|
+| `String` | `VARCHAR(n)` | `setString` / `getString` |
+| `BigDecimal` (montants !) | `DECIMAL(p, s)` | `setBigDecimal` / `getBigDecimal` |
+| `int` | `INTEGER` | `setInt` / `getInt` |
+| `LocalDateTime` | `TIMESTAMP` | `setObject` / `getObject(col, LocalDateTime.class)` |
+| `enum` | `VARCHAR` | `setString(status.name())` / `OrderStatus.valueOf(rs.getString(...))` |
+
+> ❌ **Piège : `DOUBLE` pour un prix.** Comme en Java (S2), un montant se stocke en `DECIMAL`, jamais en `DOUBLE` ou `FLOAT`.
+
+> ❌ **Piège : un text block n'est pas un `PreparedStatement`.** Un text block est une simple `String`. Y insérer une valeur utilisateur avec `formatted(...)` ou `+` crée exactement la même injection SQL qu'une concaténation (§5.7). Les valeurs passent toujours par des `?`.
+
+### 5.5 🟢 `PreparedStatement` : écrire une commande
+
+Le code JDBC est regroupé dans une classe **repository** : c'est la seule classe qui connaît le SQL. Le reste de l'application manipule des objets.
+
+Pour écrire, trois étapes :
+
+1. `conn.prepareStatement(sql)` avec un `?` à la place de chaque valeur ;
+2. `ps.setXxx(position, valeur)` pour chaque `?`. Les positions commencent à **1** ;
+3. `ps.executeUpdate()`, qui renvoie le nombre de lignes modifiées.
+
+```java
+void save(Order order) throws SQLException {
+    try (Connection conn = connect();
+         PreparedStatement ps = conn.prepareStatement(INSERT)) {
+        ps.setString(1, order.getId());                 // 1er ?
+        ps.setString(2, order.getCustomer().getName()); // 2e ?
+        ps.setBigDecimal(3, order.getTotal());
+        ps.setString(4, order.getStatus().name());      // enum stockée par son nom
+        ps.setObject(5, order.getCreatedAt());          // LocalDateTime directement (JDBC 4.2)
+        ps.executeUpdate();
+    }
+}
+```
+
+> ❌ **Piège : les index commencent à 1.** `ps.setString(0, …)` lève une `SQLException`. Les colonnes d'un `ResultSet` sont aussi numérotées à partir de 1.
+
+### 5.6 🟢 `ResultSet` : relire et mapper vers des objets
+
+Pour lire :
+
+- `ps.executeQuery()` renvoie un `ResultSet`. C'est un **curseur** placé **avant** la première ligne ;
+- `rs.next()` avance d'une ligne et renvoie `false` quand il n'y en a plus ;
+- `rs.getXxx("colonne")` lit une colonne de la ligne courante.
+
+On transforme ensuite chaque ligne en objet Java : c'est le **mapping**. Comme `Order` génère son identifiant et sa date à la construction (modèle S2), on relit les commandes sous la forme d'un `record OrderSummary` : une vue immuable de ce qui est stocké.
+
+Voici le repository complet, avec une démonstration :
+
+```java
+// Fichier : OrderRepositoryDemo.java
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.*;
+import java.time.LocalDateTime;
+import java.util.*;
+
+// --- Modèle de l'appli de livraison (extrait de S2, méthodes inutiles ici retirées) ---
+enum DishSize { SMALL, MEDIUM, LARGE }
+enum OrderStatus { PENDING, CONFIRMED, PREPARING, IN_DELIVERY, DELIVERED, CANCELLED }
+
+record Dish(String name, BigDecimal price, DishSize size) {
+    Dish {
+        Objects.requireNonNull(name, "name");
+        Objects.requireNonNull(price, "price");
+        Objects.requireNonNull(size, "size");
+        price = price.setScale(2, RoundingMode.HALF_UP);
+    }
+}
+
+abstract class User {
+    private final UUID id = UUID.randomUUID();
+    private final String name;
+    private final String email;
+    protected User(String name, String email) {
+        this.name = Objects.requireNonNull(name);
+        this.email = Objects.requireNonNull(email);
+    }
+    public UUID getId() { return id; }
+    public String getName() { return name; }
+    public String getEmail() { return email; }
+    public abstract String role();
+}
+
+class Customer extends User {
+    private final String address;
+    Customer(String name, String email, String address) {
+        super(name, email);
+        this.address = Objects.requireNonNull(address);
+    }
+    public String getAddress() { return address; }
+    @Override public String role() { return "CLIENT"; }
+}
+
+class Order {
+    private final String id = "order-" + UUID.randomUUID();
+    private final Customer customer;
+    private final Map<Dish, Integer> items = new LinkedHashMap<>();
+    private final LocalDateTime createdAt = LocalDateTime.now();
+    private OrderStatus status = OrderStatus.PENDING;
+
+    Order(Customer customer) { this.customer = Objects.requireNonNull(customer); }
+
+    public void addDish(Dish dish, int quantity) {
+        if (status != OrderStatus.PENDING) throw new IllegalStateException("Commande déjà validée");
+        if (quantity <= 0) throw new IllegalArgumentException("Quantité invalide : " + quantity);
+        items.merge(dish, quantity, Integer::sum);
+    }
+    public BigDecimal getTotal() {
+        BigDecimal total = BigDecimal.ZERO;
+        for (Map.Entry<Dish, Integer> e : items.entrySet()) {
+            total = total.add(e.getKey().price().multiply(BigDecimal.valueOf(e.getValue())));
+        }
+        return total;
+    }
+    public void confirm() {
+        if (status != OrderStatus.PENDING || items.isEmpty()) throw new IllegalStateException("Confirmation impossible");
+        status = OrderStatus.CONFIRMED;
+    }
+    public String getId() { return id; }
+    public Customer getCustomer() { return customer; }
+    public OrderStatus getStatus() { return status; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+}
+
+// --- S3 : exception métier ---
+class OrderNotFoundException extends RuntimeException {
+    private final String orderId;
+
+    OrderNotFoundException(String orderId) {
+        super("Commande introuvable : " + orderId);
+        this.orderId = orderId;
+    }
+
+    public String getOrderId() { return orderId; }
+}
+
+// --- §5 : persistance ---
+
+/** Ce que la base renvoie pour une commande : une vue immuable. */
+record OrderSummary(String id, String customerName, BigDecimal total,
+                    OrderStatus status, LocalDateTime createdAt) {}
+
+class OrderRepository {
+    private static final String CREATE_TABLE = """
+            CREATE TABLE IF NOT EXISTS orders (
+                id            VARCHAR(64)   PRIMARY KEY,
+                customer_name VARCHAR(100)  NOT NULL,
+                total         DECIMAL(10,2) NOT NULL,
+                status        VARCHAR(20)   NOT NULL,
+                created_at    TIMESTAMP     NOT NULL
+            )
+            """;
+    private static final String INSERT = """
+            INSERT INTO orders (id, customer_name, total, status, created_at)
+            VALUES (?, ?, ?, ?, ?)
+            """;
+    private static final String SELECT_BY_ID = """
+            SELECT id, customer_name, total, status, created_at
+            FROM orders
+            WHERE id = ?
+            """;
+    private static final String SELECT_BY_CUSTOMER = """
+            SELECT id, customer_name, total, status, created_at
+            FROM orders
+            WHERE customer_name = ?
+            ORDER BY created_at
+            """;
+
+    private final String url;
+    private final String user;
+    private final String password;
+
+    OrderRepository(String url, String user, String password) {
+        this.url = url;
+        this.user = user;
+        this.password = password;
+    }
+
+    private Connection connect() throws SQLException {
+        return DriverManager.getConnection(url, user, password);
+    }
+
+    void createSchema() throws SQLException {
+        try (Connection conn = connect();
+             Statement st = conn.createStatement()) {
+            st.execute(CREATE_TABLE); // aucune donnée externe : un Statement simple suffit
+        }
+    }
+
+    void save(Order order) throws SQLException {
+        try (Connection conn = connect();
+             PreparedStatement ps = conn.prepareStatement(INSERT)) {
+            ps.setString(1, order.getId());                 // 1er ?
+            ps.setString(2, order.getCustomer().getName()); // 2e ?
+            ps.setBigDecimal(3, order.getTotal());
+            ps.setString(4, order.getStatus().name());      // enum stockée par son nom
+            ps.setObject(5, order.getCreatedAt());          // LocalDateTime directement (JDBC 4.2)
+            ps.executeUpdate();
+        }
+    }
+
+    Optional<OrderSummary> findById(String id) throws SQLException {
+        try (Connection conn = connect();
+             PreparedStatement ps = conn.prepareStatement(SELECT_BY_ID)) {
+            ps.setString(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(toSummary(rs)) : Optional.empty();
+            }
+        }
+    }
+
+    List<OrderSummary> findByCustomerName(String customerName) throws SQLException {
+        try (Connection conn = connect();
+             PreparedStatement ps = conn.prepareStatement(SELECT_BY_CUSTOMER)) {
+            ps.setString(1, customerName);
+            try (ResultSet rs = ps.executeQuery()) {
+                List<OrderSummary> result = new ArrayList<>();
+                while (rs.next()) {
+                    result.add(toSummary(rs));
+                }
+                return result;
+            }
+        }
+    }
+
+    // Une ligne du ResultSet → un objet Java.
+    private static OrderSummary toSummary(ResultSet rs) throws SQLException {
+        return new OrderSummary(
+                rs.getString("id"),
+                rs.getString("customer_name"),
+                rs.getBigDecimal("total"),
+                OrderStatus.valueOf(rs.getString("status")),
+                rs.getObject("created_at", LocalDateTime.class));
+    }
+}
+
+void main() throws SQLException {
+    var repository = new OrderRepository(
+            "jdbc:h2:mem:livraison;DB_CLOSE_DELAY=-1",
+            System.getenv().getOrDefault("DELIVERY_DB_USER", "sa"),
+            System.getenv().getOrDefault("DELIVERY_DB_PASSWORD", ""));
+    repository.createSchema();
+
+    var pizza = new Dish("Margherita", new BigDecimal("12.5"), DishSize.MEDIUM);
+    var tiramisu = new Dish("Tiramisu", new BigDecimal("6.90"), DishSize.SMALL);
+    var alice = new Customer("Alice", "alice@example.com", "10 rue de Paris");
+
+    var order = new Order(alice);
+    order.addDish(pizza, 2);
+    order.addDish(tiramisu, 1);
+    order.confirm();
+    repository.save(order);
+
+    OrderSummary found = repository.findById(order.getId())
+            .orElseThrow(() -> new OrderNotFoundException(order.getId()));
+    IO.println("Relue : " + found.customerName() + ", " + found.total() + " €, " + found.status());
+    IO.println("Commandes d'Alice : " + repository.findByCustomerName("Alice").size());
+    IO.println("Commande inconnue : " + repository.findById("order-inconnue"));
+}
+```
+
+```
+Relue : Alice, 31.90 €, CONFIRMED
+Commandes d'Alice : 1
+Commande inconnue : Optional.empty
+```
+
+Remarques :
+
+- **Une connexion par opération**, ouverte et fermée dans la méthode. Avec `DriverManager`, c'est coûteux (une connexion réseau à chaque appel). En production, on utilise un **pool de connexions** (HikariCP) exposé sous la forme d'un `javax.sql.DataSource` : `dataSource.getConnection()` emprunte une connexion déjà ouverte, et `close()` la rend au pool. Le code du repository ne change presque pas.
+- **`findById` renvoie un `Optional`** (S2) : « pas trouvé » n'est pas une erreur technique. C'est l'appelant qui décide si c'est une erreur métier (`OrderNotFoundException`, S3).
+- **`SQLException` est une exception vérifiée.** Ici, on la laisse remonter (`throws SQLException`). Dans une application en couches, on l'enveloppe souvent dans une exception non vérifiée propre à la couche de persistance, **en conservant la cause** (`new DataAccessException("…", e)`). Et on ne renvoie jamais son message brut à l'utilisateur : il contient le SQL et des détails du schéma (CWE-209, S3).
+- **`SELECT *` est évité** : on liste les colonnes. Le code ne casse pas si une colonne est ajoutée, et on ne lit pas de données inutiles (ou sensibles).
+
+> ❌ **Piège : oublier `rs.next()`.** Le curseur commence **avant** la première ligne. Appeler `rs.getString("id")` sans `rs.next()` lève une `SQLException`.
+
+### 5.7 🔒 Injection SQL
+
+**Le problème.** L'injection SQL (CWE-89, catégorie A03 « Injection » du Top 10 OWASP) reste l'une des failles les plus exploitées. Le principe : une **donnée** fournie par l'utilisateur est collée dans le texte d'une requête SQL. Si elle contient des caractères spéciaux du SQL (`'`, `--`, `;`), elle **change la structure** de la requête.
+
+Démonstration complète : le support client recherche les commandes d'un client par son nom.
+
+```java
+// Fichier : SqlInjectionDemo.java
+import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
+
+// ❌ VULNÉRABLE : la saisie de l'utilisateur devient du code SQL.
+List<String> findByCustomerUnsafe(Connection conn, String name) throws SQLException {
+    String sql = "SELECT id, customer_name, total FROM orders WHERE customer_name = '" + name + "'";
+    IO.println("   SQL exécuté : " + sql);
+    try (Statement st = conn.createStatement();
+         ResultSet rs = st.executeQuery(sql)) {
+        return readRows(rs);
+    }
+}
+
+// ✅ SÛR : la requête a une structure fixe, la saisie n'est qu'une valeur.
+List<String> findByCustomer(Connection conn, String name) throws SQLException {
+    String sql = "SELECT id, customer_name, total FROM orders WHERE customer_name = ?";
+    try (PreparedStatement ps = conn.prepareStatement(sql)) {
+        ps.setString(1, name);
+        try (ResultSet rs = ps.executeQuery()) {
+            return readRows(rs);
+        }
+    }
+}
+
+List<String> readRows(ResultSet rs) throws SQLException {
+    List<String> rows = new ArrayList<>();
+    while (rs.next()) {
+        rows.add(rs.getString("id") + " (" + rs.getString("customer_name") + ", "
+                + rs.getBigDecimal("total") + " €)");
+    }
+    return rows;
+}
+
+void main() throws SQLException {
+    try (Connection conn = DriverManager.getConnection("jdbc:h2:mem:livraison;DB_CLOSE_DELAY=-1",
+            System.getenv().getOrDefault("DELIVERY_DB_USER", "sa"),
+            System.getenv().getOrDefault("DELIVERY_DB_PASSWORD", ""));
+         Statement st = conn.createStatement()) {
+        st.execute("""
+                CREATE TABLE orders (
+                    id            VARCHAR(64)   PRIMARY KEY,
+                    customer_name VARCHAR(100)  NOT NULL,
+                    total         DECIMAL(10,2) NOT NULL
+                )""");
+        st.execute("""
+                INSERT INTO orders VALUES
+                    ('order-1', 'Alice', 31.90),
+                    ('order-2', 'Bob',   18.00),
+                    ('order-3', 'Chloé', 42.50)""");
+
+        String attack = "' OR '1'='1";
+
+        IO.println("❌ Recherche normale « Alice » :");
+        IO.println("   " + findByCustomerUnsafe(conn, "Alice"));
+        IO.println("❌ Recherche malveillante « " + attack + " » :");
+        IO.println("   " + findByCustomerUnsafe(conn, attack));
+        IO.println("✅ PreparedStatement, même saisie :");
+        IO.println("   " + findByCustomer(conn, attack));
+    }
+}
+```
+
+```
+❌ Recherche normale « Alice » :
+   SQL exécuté : SELECT id, customer_name, total FROM orders WHERE customer_name = 'Alice'
+   [order-1 (Alice, 31.90 €)]
+❌ Recherche malveillante « ' OR '1'='1 » :
+   SQL exécuté : SELECT id, customer_name, total FROM orders WHERE customer_name = '' OR '1'='1'
+   [order-1 (Alice, 31.90 €), order-2 (Bob, 18.00 €), order-3 (Chloé, 42.50 €)]
+✅ PreparedStatement, même saisie :
+   []
+```
+
+**Pourquoi ça marche ?** Lisez la requête générée : `WHERE customer_name = '' OR '1'='1'`. La première apostrophe de la saisie **ferme** la chaîne SQL ; la suite, `OR '1'='1'`, est interprétée comme du **code**. La condition est vraie pour toutes les lignes : l'attaquant voit les commandes de **tous** les clients.
+
+Avec d'autres saisies, l'attaquant peut :
+
+- contourner une authentification : `admin' --` (le `--` met en commentaire la vérification du mot de passe) ;
+- lire d'autres tables : `' UNION SELECT login, password_hash, 0 FROM users --` ;
+- modifier ou détruire des données, selon les droits du compte (d'où le moindre privilège, §5.3).
+
+**Pourquoi `PreparedStatement` protège ?** La requête `… WHERE customer_name = ?` est envoyée et **analysée par la base avant** que la valeur ne soit connue. Sa structure est figée. La valeur est ensuite transmise **séparément**, comme une donnée : la base cherche un client qui s'appelle littéralement `' OR '1'='1`. Il n'y a pas d'« échappement » des apostrophes : la valeur n'est simplement jamais interprétée comme du SQL.
+
+> ❌ **Piège : « j'échappe les apostrophes moi-même ».** Remplacer `'` par `''` à la main, filtrer les mots `OR` ou `DROP`… Ces filtres maison sont contournés (encodages, commentaires, autres caractères spéciaux selon la base). **La seule protection fiable, ce sont les paramètres `?`.** La validation des entrées (S1) reste utile, en complément.
+
+> ❌ **Piège : « cette valeur ne vient pas de l'utilisateur ».** Un identifiant lu dans la base, un en-tête HTTP, un nom de fichier, un champ caché d'un formulaire : tout ce qui vient de l'extérieur du programme peut être contrôlé par un attaquant. Utilisez **toujours** `PreparedStatement` pour les valeurs, même quand elles semblent sûres.
+
+### 5.8 🔒 Les limites de `PreparedStatement` : les noms de colonnes
+
+Un `?` remplace une **valeur**, jamais un **nom** de colonne ou de table, ni un mot-clé SQL. `ORDER BY ?` ne fait pas ce que vous croyez (la base trie sur une constante). Pour laisser l'utilisateur choisir le tri, on utilise une **liste blanche** : la saisie sert à **choisir** parmi des valeurs connues, elle n'est jamais recopiée dans le SQL.
+
+```java
+// Fichier : SortWhitelist.java
+import java.sql.*;
+
+// ✅ Liste blanche : l'entrée choisit parmi des colonnes connues, elle n'est jamais copiée dans le SQL.
+String sortColumn(String userChoice) {
+    return switch (userChoice) {
+        case "date" -> "created_at";
+        case "total" -> "total";
+        default -> throw new IllegalArgumentException("Tri non autorisé");
+    };
+}
+
+void main() throws SQLException {
+    try (Connection conn = DriverManager.getConnection("jdbc:h2:mem:livraison;DB_CLOSE_DELAY=-1",
+            System.getenv().getOrDefault("DELIVERY_DB_USER", "sa"),
+            System.getenv().getOrDefault("DELIVERY_DB_PASSWORD", ""));
+         Statement st = conn.createStatement()) {
+        st.execute("CREATE TABLE orders (id VARCHAR(64), total DECIMAL(10,2), created_at TIMESTAMP)");
+        st.execute("""
+                INSERT INTO orders VALUES
+                    ('order-1', 31.90, TIMESTAMP '2026-10-23 19:55:00'),
+                    ('order-2', 18.00, TIMESTAMP '2026-10-23 20:05:00')""");
+
+        String sql = "SELECT id FROM orders ORDER BY " + sortColumn("total"); // constante sûre
+        try (PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) IO.println(rs.getString("id"));
+        }
+
+        try {
+            sortColumn("total; DROP TABLE orders");
+        } catch (IllegalArgumentException e) {
+            IO.println("Refusé : " + e.getMessage());
+        }
+    }
+}
+```
+
+```
+order-2
+order-1
+Refusé : Tri non autorisé
+```
+
+### 5.9 🔵 Transactions
+
+**Le problème.** Passer une commande, c'est **deux** écritures : insérer la commande, et décrémenter le stock. Si la seconde échoue (plus de stock), la première ne doit pas rester. Sinon la base contient une commande pour un plat qui n'a jamais été réservé.
+
+**Comment ?** Par défaut, JDBC est en mode **auto-commit** : chaque requête est validée immédiatement, toute seule. Pour grouper plusieurs requêtes en une **transaction** (tout ou rien) :
+
+1. `conn.setAutoCommit(false)` ;
+2. exécuter les requêtes ;
+3. `conn.commit()` si tout s'est bien passé, `conn.rollback()` sinon.
+
+```java
+// Fichier : TransactionDemo.java
+import java.sql.*;
+
+void placeOrder(Connection conn, String orderId, String dish) throws SQLException {
+    conn.setAutoCommit(false);
+    try (PreparedStatement insert = conn.prepareStatement(
+                 "INSERT INTO orders (id, dish) VALUES (?, ?)");
+         PreparedStatement decrement = conn.prepareStatement(
+                 "UPDATE stock SET portions = portions - 1 WHERE dish = ?")) {
+        insert.setString(1, orderId);
+        insert.setString(2, dish);
+        insert.executeUpdate();
+
+        decrement.setString(1, dish);
+        decrement.executeUpdate();  // viole CHECK (portions >= 0) s'il n'en reste plus
+
+        conn.commit();              // ✅ les deux écritures, ou…
+    } catch (SQLException e) {
+        conn.rollback();            // ✅ … aucune
+        throw e;                    // on n'avale pas l'exception (§3.8)
+    } finally {
+        conn.setAutoCommit(true);
+    }
+}
+
+void main() throws SQLException {
+    try (Connection conn = DriverManager.getConnection("jdbc:h2:mem:livraison;DB_CLOSE_DELAY=-1",
+            System.getenv().getOrDefault("DELIVERY_DB_USER", "sa"),
+            System.getenv().getOrDefault("DELIVERY_DB_PASSWORD", ""));
+         Statement st = conn.createStatement()) {
+        st.execute("CREATE TABLE orders (id VARCHAR(64) PRIMARY KEY, dish VARCHAR(100))");
+        st.execute("""
+                CREATE TABLE stock (
+                    dish     VARCHAR(100) PRIMARY KEY,
+                    portions INT NOT NULL CHECK (portions >= 0)
+                )""");
+        st.execute("INSERT INTO stock VALUES ('Tiramisu', 1)");
+
+        placeOrder(conn, "order-1", "Tiramisu");
+        IO.println("order-1 : commande passée");
+        try {
+            placeOrder(conn, "order-2", "Tiramisu");
+        } catch (SQLException e) {
+            IO.println("order-2 : refusée, transaction annulée");
+        }
+
+        try (ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM orders")) {
+            rs.next();
+            IO.println("Commandes en base : " + rs.getInt(1)); // 1 : order-2 n'a laissé aucune trace
+        }
+    }
+}
+```
+
+```
+order-1 : commande passée
+order-2 : refusée, transaction annulée
+Commandes en base : 1
+```
+
+Notez que la contrainte `CHECK (portions >= 0)` règle aussi le TOCTOU de la « dernière portion » (§1.9) **au niveau de la base** : même avec dix serveurs en parallèle, le stock ne peut pas devenir négatif. Les garanties de la base (contraintes, clés primaires, transactions) sont le dernier rempart contre les race conditions entre plusieurs machines.
+
+> 🔵 Dans une vraie application, la connexion vient d'un pool et la transaction couvre souvent plusieurs repositories. Les frameworks (Spring, Jakarta EE) gèrent alors `commit` et `rollback` pour vous (`@Transactional`). Le principe reste exactement celui-ci.
+
+### 5.10 🛠️ À vous
+
+> ⏱️ 20 min. L'exercice 1 se fait sur papier. Les exercices 2 et 3 utilisent H2 : dans un projet Maven, ajoutez la dépendance du §5.1 ; avec `java Nom.java`, téléchargez le `.jar` de H2 et lancez `java --class-path h2.jar Nom.java`.
+
+**Exercice 1 — Trouvez la faille** (⏱️ 5 min, sur papier)
+
+```java
+boolean login(Connection conn, String email, String password) throws SQLException {
+    String sql = "SELECT COUNT(*) FROM users WHERE email = '" + email
+            + "' AND password_hash = '" + hash(password) + "'";
+    try (Statement st = conn.createStatement();
+         ResultSet rs = st.executeQuery(sql)) {
+        rs.next();
+        return rs.getInt(1) > 0;
+    }
+}
+```
+
+1. Quelle saisie dans le champ `email` permet de se connecter comme `admin@example.com` sans connaître son mot de passe ?
+2. Écrivez la requête SQL obtenue.
+
+<details>
+<summary>Solution de l'exercice 1</summary>
+
+1. `admin@example.com' --`
+2. `SELECT COUNT(*) FROM users WHERE email = 'admin@example.com' --' AND password_hash = '…'`
+
+L'apostrophe ferme la chaîne SQL, et `--` commente tout le reste de la ligne : la vérification du mot de passe disparaît. La saisie est devenue du **code** SQL (§5.7). La correction : un `PreparedStatement` avec deux `?`.
+
+</details>
+
+**Exercice 2 — Corriger avec `PreparedStatement`** (⏱️ 10 min)
+
+Dans `SafeLogin.java`, créez en mémoire une table `users (email VARCHAR(100), password_hash VARCHAR(100))` avec une ligne `('admin@example.com', 'h-secret')`. Écrivez `login` avec un `PreparedStatement` (pour l'exercice, `hash(p)` rend simplement `"h-" + p`). Vérifiez que :
+- `login(conn, "admin@example.com", "secret")` rend `true` ;
+- `login(conn, "admin@example.com' --", "n'importe quoi")` rend `false`.
+
+<details>
+<summary>Solution de l'exercice 2</summary>
+
+```java
+// Fichier : SafeLogin.java
+import java.sql.*;
+
+String hash(String password) {
+    return "h-" + password;   // pour l'exercice seulement : jamais en vrai (support S4, PBKDF2)
+}
+
+boolean login(Connection conn, String email, String password) throws SQLException {
+    String sql = "SELECT COUNT(*) FROM users WHERE email = ? AND password_hash = ?";
+    try (PreparedStatement ps = conn.prepareStatement(sql)) {
+        ps.setString(1, email);             // une valeur, jamais du SQL
+        ps.setString(2, hash(password));
+        try (ResultSet rs = ps.executeQuery()) {
+            rs.next();
+            return rs.getInt(1) > 0;
+        }
+    }
+}
+
+void main() throws SQLException {
+    try (Connection conn = DriverManager.getConnection("jdbc:h2:mem:atelier", "sa", "");
+         Statement st = conn.createStatement()) {
+        st.execute("CREATE TABLE users (email VARCHAR(100), password_hash VARCHAR(100))");
+        st.execute("INSERT INTO users VALUES ('admin@example.com', 'h-secret')");
+
+        IO.println(login(conn, "admin@example.com", "secret"));            // true
+        IO.println(login(conn, "admin@example.com' --", "n'importe quoi")); // false
+    }
+}
+```
+
+La base cherche un utilisateur dont l'email est **littéralement** `admin@example.com' --` : il n'y en a pas.
+
+</details>
+
+**Exercice 3 — Une colonne choisie par l'utilisateur** (⏱️ 5 min)
+
+L'utilisateur choisit le tri de la liste des plats : `"nom"` ou `"prix"`. Un `?` ne peut pas remplacer un nom de colonne (§5.8). Écrivez `String sortColumn(String choice)` qui rend `"name"` ou `"price"`, et lève une `IllegalArgumentException` pour toute autre saisie. Testez avec `"prix"` et `"price; DROP TABLE dishes"`.
+
+<details>
+<summary>Solution de l'exercice 3</summary>
+
+```java
+// Fichier : SortColumn.java
+String sortColumn(String choice) {
+    return switch (choice) {
+        case "nom" -> "name";
+        case "prix" -> "price";
+        default -> throw new IllegalArgumentException("Tri non autorisé");
+    };
+}
+
+void main() {
+    IO.println("SELECT name, price FROM dishes ORDER BY " + sortColumn("prix"));
+    try {
+        sortColumn("price; DROP TABLE dishes");
+    } catch (IllegalArgumentException e) {
+        IO.println(e.getMessage());
+    }
+}
+```
+
+C'est une **liste blanche** (séance 1) : la saisie **choisit** parmi des constantes du programme, elle n'est jamais copiée dans le SQL.
+
+</details>
+
+---
+
+## 6. 🔵 Lire et écrire des fichiers (hors séance)
+
+> **Hors séance.** Cette partie n'est pas présentée en cours et n'est pas évaluée. Elle est utile dès qu'un programme doit garder ses données d'un lancement à l'autre.
 
 Jusqu'ici, tout disparaît quand le programme s'arrête : les commandes de `DeliveryPlatform` vivent en mémoire. Pour les garder, il faut les écrire sur le disque, puis les relire au démarrage. Java le fait avec deux classes de `java.nio.file` : **`Path`** désigne un fichier, **`Files`** agit dessus.
 
-### 5.1 🟢 `Path` : désigner un fichier
+### 6.1 🔵 `Path` : désigner un fichier
 
 **Le problème.** Un chemin construit en collant des chaînes (`"data" + "/" + name`) se trompe de séparateur sous Windows, oublie un `/`, ou en met deux.
 
@@ -1768,7 +3023,7 @@ void main() {
 
 Un chemin **relatif** (`data/menu.csv`) part du dossier courant : celui d'où le programme est lancé. Dans IntelliJ et avec Maven, c'est la racine du projet. `toAbsolutePath()` donne le chemin complet.
 
-### 5.2 🟢 `Files` : lire et écrire du texte
+### 6.2 🔵 `Files` : lire et écrire du texte
 
 Pour un petit fichier texte, une ligne suffit. Toutes ces méthodes utilisent **UTF-8** par défaut, et lèvent une `IOException` (checked, §3.2) si le disque refuse.
 
@@ -1782,7 +3037,7 @@ Pour un petit fichier texte, une ligne suffit. Toutes ces méthodes utilisent **
 | `Files.createDirectories(dir)` | crée le dossier et ses parents, sans erreur s'il existe déjà |
 | `Files.deleteIfExists(file)` | supprime, sans erreur s'il n'existe pas |
 
-**Exemple FoodFast** : sauvegarder le menu, puis le relire.
+**Exemple** : sauvegarder le menu, puis le relire.
 
 ```java
 // Fichier : MenuText.java
@@ -1793,7 +3048,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 void main() throws IOException {
-    Path dir = Files.createTempDirectory("foodfast");      // un dossier jetable pour l'exemple
+    Path dir = Files.createTempDirectory("livraison");      // un dossier jetable pour l'exemple
     Path menu = dir.resolve("data").resolve("menu.csv");
 
     Files.createDirectories(menu.getParent());             // sinon : NoSuchFileException
@@ -1816,7 +3071,7 @@ void main() throws IOException {
 }
 ```
 
-### 5.3 🟢 Les flux d'octets : `newOutputStream` et `newInputStream`
+### 6.3 🔵 Les flux d'octets : `newOutputStream` et `newInputStream`
 
 `writeString` écrit tout d'un coup. Quand on veut écrire **au fur et à mesure**, ou réutiliser une classe qui écrit dans un `OutputStream` (un `RespWriter`, par exemple), on ouvre un **flux** sur le fichier :
 
@@ -1842,7 +3097,7 @@ static void writeMenu(OutputStream out) throws IOException {
 }
 
 void main() throws IOException {
-    Path dir = Files.createTempDirectory("foodfast");
+    Path dir = Files.createTempDirectory("livraison");
 
     // ❌ Flux jamais fermé : les octets restent dans le tampon, le fichier est vide
     Path lost = dir.resolve("lost.txt");
@@ -1866,7 +3121,7 @@ void main() throws IOException {
 
 > 💡 Le `BufferedOutputStream` regroupe les petites écritures en une seule écriture disque : beaucoup plus rapide quand on écrit ligne par ligne. Le prix : rien n'est écrit tant que le tampon n'est pas vidé, par `flush()` ou `close()`.
 
-### 5.4 🔵 Écrire de façon atomique
+### 6.4 🔵 Écrire de façon atomique
 
 **Le problème.** `Files.writeString(menu, ...)` commence par **vider** le fichier, puis écrit. Si le programme est tué entre les deux (coupure de courant, `kill`, disque plein), il reste un fichier vide ou à moitié écrit. L'ancienne sauvegarde est perdue, et la nouvelle est illisible.
 
@@ -1892,7 +3147,7 @@ static void saveAtomically(Path file, String content) throws IOException {
 }
 
 void main() throws IOException {
-    Path menu = Files.createTempDirectory("foodfast").resolve("menu.csv");
+    Path menu = Files.createTempDirectory("livraison").resolve("menu.csv");
     saveAtomically(menu, "Margherita;12.50\n");
     saveAtomically(menu, "Margherita;12.50\nBurger;11.90\n");
     IO.println(Files.readAllLines(menu));                  // [Margherita;12.50, Burger;11.90]
@@ -1904,9 +3159,9 @@ void main() throws IOException {
 
 Après un renommage réussi, `tmp` n'existe plus : le `deleteIfExists` du `finally` ne fait alors rien. Les bases de données et Redis lui-même sauvegardent ainsi.
 
-### 5.5 🔒 Un nom de fichier choisi par l'utilisateur (CWE-22)
+### 6.5 🔒 Un nom de fichier choisi par l'utilisateur (CWE-22)
 
-**Le problème.** FoodFast permet de télécharger une facture par son nom : `invoices.resolve(name)`. Un attaquant envoie `../../etc/passwd`. `resolve` ne vérifie rien : le chemin **sort** du dossier des factures et désigne n'importe quel fichier du serveur. C'est la **traversée de répertoire** ([CWE-22](https://cwe.mitre.org/data/definitions/22.html)), l'une des failles web les plus courantes. En écriture, c'est pire : l'attaquant choisit où écrire.
+**Le problème.** L'appli de livraison permet de télécharger une facture par son nom : `invoices.resolve(name)`. Un attaquant envoie `../../etc/passwd`. `resolve` ne vérifie rien : le chemin **sort** du dossier des factures et désigne n'importe quel fichier du serveur. C'est la **traversée de répertoire** ([CWE-22](https://cwe.mitre.org/data/definitions/22.html)), l'une des failles web les plus courantes. En écriture, c'est pire : l'attaquant choisit où écrire.
 
 **La solution.** Normaliser le chemin obtenu, puis vérifier qu'il est **toujours dans** le dossier autorisé.
 
@@ -1952,7 +3207,7 @@ Trois détails comptent :
 
 > 🔒 **Encore mieux** : quand c'est possible, ne pas accepter de chemin du tout. Une liste blanche (« un nom de fichier simple : lettres, chiffres, `-`, `.` ») ou un identifiant traduit côté serveur ferment la porte avant même de construire le chemin.
 
-### 5.6 🟢 Tester avec `@TempDir`
+### 6.6 🔵 Tester avec `@TempDir`
 
 Un test qui écrit dans `data/` laisse des fichiers derrière lui, et échoue si un autre test a écrit au même endroit. JUnit fournit un dossier **neuf et vide pour chaque test**, supprimé ensuite : un paramètre (ou un attribut) annoté `@TempDir`.
 
@@ -2025,7 +3280,7 @@ Chaque test reçoit son propre dossier : ils peuvent s'exécuter dans n'importe 
 
 ---
 
-## 6. Ce qu'il faut retenir
+## 7. Ce qu'il faut retenir
 
 **Lambdas**
 - Une **interface fonctionnelle** a une seule méthode abstraite (`Discount`, `Predicate`, `Function`, `Comparator`…). Une **lambda** en est une implémentation concise : `t -> t.subtract(...)`.
@@ -2046,29 +3301,35 @@ Chaque test reçoit son propre dossier : ils peuvent s'exécuter dans n'importe 
 - `IllegalArgumentException` : mauvais paramètre. `IllegalStateException` : mauvais moment (transition interdite).
 - **Jamais** de `catch` vide, de `return 0` ou `return null` « par défaut », de `printStackTrace`.
 
-**Fichiers**
-- `Path.of(...)` et `resolve(...)` désignent un fichier ; `Files` lit et écrit (UTF-8 par défaut, `IOException` checked).
-- Un flux (`newOutputStream`, `newInputStream`) se ferme avec try-with-resources : c'est `close()` qui garantit l'écriture.
-- Sauvegarde sûre : fichier temporaire dans le même dossier, puis `Files.move(..., ATOMIC_MOVE, REPLACE_EXISTING)`.
-- 🔒 Nom de fichier venu de l'extérieur : `normalize()`, puis `startsWith(dossier)` (CWE-22).
-- Tests : `@TempDir`, un dossier neuf par test.
-
 **Journalisation et sécurité**
 - `System.getLogger(...)`, un niveau, et l'exception en dernier argument.
 - 🔒 Détail technique dans les logs, message neutre + référence pour l'utilisateur (CWE-209).
 - 🔒 Pas de données personnelles dans les logs ; un identifiant suffit.
 - 🔒 Neutraliser les retours à la ligne des entrées utilisateur avant de les journaliser (CWE-117).
 
+**JDBC et injection SQL**
+- `Connection`, `PreparedStatement`, `ResultSet` : toujours dans un try-with-resources.
+- 🔒 Jamais de saisie collée dans une requête : un `?` par valeur, puis `setString`, `setBigDecimal`…
+- 🔒 Un `?` ne remplace pas un nom de colonne : liste blanche (`switch`) pour un tri choisi par l'utilisateur.
+- 🔒 Identifiants de la base dans l'environnement, jamais dans le code ; compte au moindre privilège.
+
+**🔵 Fichiers (hors séance)**
+- `Path.of(...)` et `resolve(...)` désignent un fichier ; `Files` lit et écrit (UTF-8 par défaut, `IOException` checked).
+- Un flux (`newOutputStream`, `newInputStream`) se ferme avec try-with-resources : c'est `close()` qui garantit l'écriture.
+- Sauvegarde sûre : fichier temporaire dans le même dossier, puis `Files.move(..., ATOMIC_MOVE, REPLACE_EXISTING)`.
+- 🔒 Nom de fichier venu de l'extérieur : `normalize()`, puis `startsWith(dossier)` (CWE-22).
+- Tests : `@TempDir`, un dossier neuf par test.
+
 ---
 
-## 7. Pour aller plus loin
+## 8. Pour aller plus loin
 
 - **dev.java** : [Lambda Expressions](https://dev.java/learn/lambdas/), [The Stream API](https://dev.java/learn/api/streams/), [Exceptions](https://dev.java/learn/exceptions/), [Java I/O](https://dev.java/learn/java-io/).
-- **Documentation Java 25** : [`java.util.stream`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/stream/package-summary.html), [`Collectors`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/stream/Collectors.html), [`System.Logger`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/System.Logger.html).
+- **Documentation Java 25** : [`java.util.stream`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/stream/package-summary.html), [`Collectors`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/stream/Collectors.html), [`System.Logger`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/System.Logger.html), [`java.sql`](https://docs.oracle.com/en/java/javase/25/docs/api/java.sql/java/sql/package-summary.html).
 - **JEP** : [JEP 485 — Stream Gatherers](https://openjdk.org/jeps/485), [JEP 456 — Unnamed Variables & Patterns](https://openjdk.org/jeps/456), [JEP 458 — Launch Multi-File Source-Code Programs](https://openjdk.org/jeps/458).
-- **OWASP** : [Error Handling Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html), [Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html).
+- **OWASP** : [SQL Injection Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html), [Error Handling Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html), [Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html).
 - **SEI CERT Oracle Coding Standard for Java** : chapitre *Exceptional Behavior (ERR)*, en particulier ERR00-J, ERR01-J et ERR08-J (ne pas attraper `NullPointerException`).
-- **MITRE CWE** : [CWE-209](https://cwe.mitre.org/data/definitions/209.html), [CWE-117](https://cwe.mitre.org/data/definitions/117.html), [CWE-390](https://cwe.mitre.org/data/definitions/390.html) (erreur détectée sans action).
+- **MITRE CWE** : [CWE-89](https://cwe.mitre.org/data/definitions/89.html), [CWE-209](https://cwe.mitre.org/data/definitions/209.html), [CWE-117](https://cwe.mitre.org/data/definitions/117.html), [CWE-390](https://cwe.mitre.org/data/definitions/390.html) (erreur détectée sans action).
 
 **Défis 🟣**
 1. Calculez le panier moyen par client (`Map<String, BigDecimal>`) sans jamais passer par `double` : `groupingBy` avec `Collectors.teeing` (somme et nombre), puis une division `BigDecimal` arrondie à 2 décimales.
@@ -2077,7 +3338,7 @@ Chaque test reçoit son propre dossier : ils peuvent s'exécuter dans n'importe 
 
 ---
 
-## Annexe A — Le modèle FoodFast de cette séance
+## Annexe A — Le modèle de cette séance
 
 Ce modèle reprend `cours/modele/DeliveryModel.java` (séance 2), découpé **un type par fichier** pour que le lanceur `java` le retrouve. Les ajouts de la séance 3 sont signalés par `// S3`. `Courier`, `Discount` et ses implémentations ne servent pas dans les exemples ci-dessus et ne sont pas repris.
 

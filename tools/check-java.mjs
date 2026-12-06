@@ -34,7 +34,7 @@ let failures = 0;
 let checked = 0;
 
 const run = (cmd, argv, cwd) =>
-  spawnSync(cmd, argv, { cwd, encoding: 'utf8', timeout: 30_000, input: '' });
+  spawnSync(cmd, argv, { cwd, encoding: 'utf8', timeout: 60_000, input: '' });
 
 for (const doc of docs) {
   const src = readFileSync(doc, 'utf8');

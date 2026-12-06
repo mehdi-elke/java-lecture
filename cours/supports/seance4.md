@@ -1,23 +1,22 @@
-# Séance 4 — Préparer l'application au monde réel
+# Séance 4 — Plusieurs clients à la fois
 
-> **Objectifs** : AA7 — identifier et corriger une race condition et une injection SQL.
+> **Objectifs** : **AA7** — identifier et corriger une race condition.
 > Plus précisément, à la fin de cette séance, vous savez :
 > - lancer des tâches concurrentes avec un `ExecutorService` et des threads virtuels ;
-> - reconnaître une race condition et la corriger (`AtomicInteger`, `synchronized`, `ConcurrentHashMap`) ;
-> - reconnaître un TOCTOU (« vérifier puis agir ») et le rendre atomique ;
-> - lire et écrire en base avec JDBC (`Connection`, `PreparedStatement`, `ResultSet`) ;
-> - démontrer une injection SQL et la corriger ; garder les secrets hors du code.
+> - reconnaître une race condition et la corriger avec `AtomicInteger` ou les opérations atomiques de `ConcurrentHashMap` ;
+> - reconnaître un TOCTOU (« vérifier puis agir ») et le rendre atomique.
 >
-> **Prérequis** : S2 (modèle FoodFast, `Map`, `record`, `equals`/`hashCode`), S3 (lambdas, exceptions, try-with-resources, `System.Logger`).
+> **Prérequis** : S2 (`Map`, `record`, immuabilité), S3 (lambdas, exceptions, try-with-resources).
 >
-> **Comment lire ce support** : 🟢 indispensable · 🔵 pour approfondir · 🟣 bonus · 🔒 sécurité
+> **Comment lire ce support** : 🟢 indispensable · 🔵 pour approfondir · 🟣 bonus · 🔒 sécurité · 🛠️ atelier, à faire sur votre machine
 
-Jusqu'ici, FoodFast vivait dans un monde idéal : un seul utilisateur, et des données qui disparaissent à l'arrêt du programme. Cette séance traite les deux problèmes du « monde réel » :
+Jusqu'ici, nos programmes n'avaient qu'**un seul utilisateur à la fois**. Une vraie application en sert des centaines en même temps : c'est la **concurrence**. Le bug typique est la *race condition* (des données perdues) ; la faille typique est le *TOCTOU* (une vérification contournée). Les exemples viennent toujours de l'appli de livraison de repas des séances 2 et 3.
 
-1. **Plusieurs clients en même temps** : c'est la concurrence. Le bug typique est la *race condition* ; la faille typique est le *TOCTOU*.
-2. **Des données qui survivent au redémarrage** : c'est la persistance avec JDBC. La faille typique est l'*injection SQL*.
+**Deux parcours.** Vous découvrez Java ? En séance, le cours ne montre que l'essentiel : §1.1 à §1.5, §1.7 et §1.8. Lisez ces paragraphes, puis faites l'atelier **🛠️ À vous** du §1.14. Le reste de la séance est consacré au rendu du TP. Vous connaissez déjà Java ? Ajoutez `synchronized` et les verrous (§1.6, §1.8), le stock avec `compute` (§1.9), les deadlocks (§1.10), les scoped values (§1.12), et la partie 2 (mots de passe, KDF, désérialisation), à lire en priorité pour les profils cybersécurité. La partie 3 montre comment observer une application qui tourne, avec VisualVM.
 
-Tous les exemples marqués `// Fichier :` sont compilés et exécutés avec Java 25 et H2 2.x. Les exemples JDBC utilisent **H2 en mémoire** : aucune installation, la base vit le temps du programme.
+**JDBC et l'injection SQL** sont passés en séance 3 : voir le support de la séance 3, §5.
+
+Tous les exemples marqués `// Fichier :` sont compilés et exécutés avec Java 25. La plupart sont des *compact source files* : lancez-les avec `java Nom.java`.
 
 ---
 
@@ -237,13 +236,13 @@ Méthodes utiles d'`AtomicInteger` (et d'`AtomicLong`) :
 
 > 🔵 Pour un compteur **très** sollicité (des millions d'incréments par seconde, beaucoup de cœurs), `LongAdder` est plus rapide qu'`AtomicLong` : il répartit les incréments sur plusieurs cellules et ne fait la somme qu'à la lecture.
 
-### 1.6 🟢 Correction 2 : `synchronized`
+### 1.6 🔵 Correction 2 : `synchronized`
 
 **Comment ?** Le mot-clé `synchronized` pose un **verrou** sur une portion de code. Chaque objet Java possède un verrou (son *moniteur*). Une méthode `synchronized` prend le verrou de `this` en entrée et le rend en sortie, même en cas d'exception. Tant qu'un thread détient le verrou, les autres attendent.
 
 Le verrou garantit aussi la **visibilité** : ce qu'un thread a écrit avant de rendre le verrou est vu par le thread qui le prend ensuite.
 
-Exemple FoodFast : des statistiques où deux valeurs doivent rester **cohérentes entre elles** (le nombre de commandes et le chiffre d'affaires). `AtomicInteger` ne suffit pas ici.
+Exemple : des statistiques où deux valeurs doivent rester **cohérentes entre elles** (le nombre de commandes et le chiffre d'affaires). `AtomicInteger` ne suffit pas ici.
 
 ```java
 // Fichier : SalesStatsDemo.java
@@ -361,7 +360,7 @@ Remarquez que `Dish`, un `record`, sert de clé : son `equals`/`hashCode` (S2) e
 
 Les opérations atomiques de `ConcurrentHashMap` à connaître :
 
-| Méthode | Ce qu'elle fait, atomiquement | Exemple FoodFast |
+| Méthode | Ce qu'elle fait, atomiquement | Exemple |
 |---|---|---|
 | `merge(k, v, f)` | absent : met `v` ; présent : met `f(ancien, v)` | compter les plats commandés |
 | `putIfAbsent(k, v)` | met `v` seulement si `k` est absent ; renvoie l'ancienne valeur ou `null` | enregistrer une commande sans en écraser une autre |
@@ -387,7 +386,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 
-// --- Modèle FoodFast (extrait de S2, méthodes inutiles ici retirées) ---
+// --- Modèle de l'appli de livraison (extrait de S2, méthodes inutiles ici retirées) ---
 enum DishSize { SMALL, MEDIUM, LARGE }
 enum OrderStatus { PENDING, CONFIRMED, PREPARING, IN_DELIVERY, DELIVERED, CANCELLED }
 
@@ -495,7 +494,7 @@ void main() {
 
 **Le problème.** Le **TOCTOU** (*Time Of Check to Time Of Use*, CWE-367) est une race condition qui devient une **faille de sécurité**. Le code **vérifie** une condition, puis **agit** en supposant qu'elle est toujours vraie. Entre les deux, un autre thread (ou un attaquant) a changé la situation.
 
-Exemple FoodFast : le code promo `BIENVENUE10` offre 10 € et ne doit servir **qu'une seule fois**. Un attaquant écrit un script qui envoie la même requête 200 fois en parallèle. C'est une attaque classique sur les sites marchands (*race condition attack* sur les coupons, cartes cadeaux, virements).
+Exemple : le code promo `BIENVENUE10` offre 10 € et ne doit servir **qu'une seule fois**. Un attaquant écrit un script qui envoie la même requête 200 fois en parallèle. C'est une attaque classique sur les sites marchands (*race condition attack* sur les coupons, cartes cadeaux, virements).
 
 ```java
 // Fichier : PromoCodeRace.java
@@ -667,7 +666,7 @@ Comparez les deux solutions :
 | `if (map.containsKey(k)) { v = map.get(k); map.remove(k); }` | `v = map.remove(k)` |
 | `if (stock.get(d) > 0) stock.put(d, stock.get(d) - 1);` | `stock.compute(d, …)` (§1.9) |
 | `if (!Files.exists(p)) Files.writeString(p, s);` | `Files.writeString(p, s, CREATE_NEW)` (§1.11) |
-| `SELECT` du stock, puis `UPDATE` en Java | `UPDATE … SET n = n - 1 WHERE n > 0`, ou contrainte `CHECK` (§2.9) |
+| `SELECT` du stock, puis `UPDATE` en Java | `UPDATE … SET n = n - 1 WHERE n > 0`, ou contrainte `CHECK` (support de la séance 3, §5.9) |
 
 ### 1.9 🔒 TOCTOU sur le stock : la dernière portion
 
@@ -732,13 +731,13 @@ void main() {
 Vendus : 1, refusés : 49, restant : 0
 ```
 
-> 🔵 Dans une vraie application, le stock vit en **base de données**, partagée par plusieurs serveurs. Un verrou Java ne protège alors que les threads d'**un seul** serveur. La vérification doit être atomique **dans la base** : `UPDATE stock SET portions = portions - 1 WHERE dish = ? AND portions > 0`, puis on vérifie le nombre de lignes modifiées (0 signifie « épuisé »). Ou bien une contrainte `CHECK (portions >= 0)` et une transaction (§2.9).
+> 🔵 Dans une vraie application, le stock vit en **base de données**, partagée par plusieurs serveurs. Un verrou Java ne protège alors que les threads d'**un seul** serveur. La vérification doit être atomique **dans la base** : `UPDATE stock SET portions = portions - 1 WHERE dish = ? AND portions > 0`, puis on vérifie le nombre de lignes modifiées (0 signifie « épuisé »). Ou bien une contrainte `CHECK (portions >= 0)` et une transaction (support de la séance 3, §5.9).
 
 ### 1.10 🔵 Deadlocks
 
 **Le problème.** Les verrous corrigent les race conditions, mais ils en créent un autre : le **deadlock** (interblocage). Le thread A détient le verrou 1 et attend le verrou 2. Le thread B détient le verrou 2 et attend le verrou 1. Aucun des deux n'avancera jamais. Le programme ne plante pas : il **gèle**.
 
-Exemple FoodFast : la prise de commande verrouille le stock, puis la liste des commandes. L'annulation verrouille la liste des commandes, puis le stock.
+Exemple : la prise de commande verrouille le stock, puis la liste des commandes. L'annulation verrouille la liste des commandes, puis le stock.
 
 ```java
 // Fichier : DeadlockDemo.java
@@ -824,7 +823,7 @@ Autres règles qui évitent les deadlocks :
 Le TOCTOU le plus célèbre ne concerne pas une `Map`, mais le **système de fichiers**. Le code vérifie qu'un fichier n'existe pas, puis le crée. Entre les deux, un attaquant local crée à cet emplacement un **lien symbolique** vers un fichier sensible. Le programme écrit alors dans ce fichier.
 
 ```java
-Path receipt = Path.of("/tmp/foodfast/receipt-123.txt");
+Path receipt = Path.of("/tmp/livraison/receipt-123.txt");
 
 // ❌ Vérifier puis agir : une fenêtre de course entre exists et writeString
 if (!Files.exists(receipt)) {
@@ -906,726 +905,134 @@ Liée dans main ? false
 
 Vous croiserez peut-être `StructuredTaskScope` dans des articles. Cette API (*structured concurrency*, JEP 505) est encore en **preview** en Java 25 : elle ne compile pas sans l'option `--enable-preview`, et son API change d'une version à l'autre. Nous ne l'enseignons donc pas. Son idée mérite d'être connue : lancer plusieurs sous-tâches (appeler le restaurant **et** le service de paiement), et si l'une échoue, annuler automatiquement les autres. C'est aussi par elle que les `ScopedValue` sont transmises aux sous-tâches.
 
----
+### 1.14 🛠️ À vous
 
-## 2. Persistance avec JDBC
+Quatre exercices courts, à faire dans l'ordre. Chacun est un petit programme `void main()` : créez le fichier, puis lancez `java Nom.java` (ou ▶ dans IntelliJ).
 
-### 2.1 🟢 Pourquoi une base de données ? JDBC et H2
+**1. Prédire, puis vérifier** (⏱️ 5 min). Recopiez `RaceDemo.java` (§1.4). Avant de lancer : quelle valeur va s'afficher ? Lancez-le trois fois. Puis remplacez `1_000` tâches par `10` tâches de `10` incréments : que voyez-vous ? Pourquoi un test qui passe ne prouve-t-il rien ?
 
-**Le problème.** Les commandes de `DeliveryPlatform` vivent dans une `Map` en mémoire : un redémarrage du serveur, et tout est perdu. Et deux serveurs ne partagent pas leur mémoire.
+<details>
+<summary>Ce qu'il faut observer</summary>
 
-**La solution** : une **base de données relationnelle**. Java y accède avec **JDBC** (*Java Database Connectivity*), l'API standard du paquet `java.sql`, présente dans le JDK depuis 1997. Tous les outils de plus haut niveau (JPA, Hibernate, Spring Data) reposent sur JDBC.
+Avec 1 000 × 1 000, le résultat est faux et change à chaque exécution. Avec 10 × 10, il est presque toujours juste (100) : les tâches sont trop courtes pour se chevaucher. Le bug est toujours dans le code, il ne se voit simplement pas. Voir le piège « chez moi, ça marche » du §1.4.
+</details>
 
-```
-Votre code ──► API JDBC (java.sql : Connection, PreparedStatement, ResultSet)
-                  │
-                  ▼
-            Driver JDBC (un .jar fourni par l'éditeur : H2, PostgreSQL, MySQL…)
-                  │
-                  ▼
-            Base de données
-```
+**2. Corriger le compteur** (⏱️ 5 min). Dans votre copie de `RaceDemo.java`, remplacez le champ `int count` par un `AtomicInteger` (§1.5). Lancez trois fois : vous devez obtenir `1000000` à chaque fois.
 
-Votre code ne dépend que de l'API `java.sql`. Changer de base, c'est changer de driver et d'URL.
-
-Dans ce cours, nous utilisons **H2**, une base écrite en Java qui peut fonctionner **en mémoire** : aucune installation, aucun serveur. Dans un projet Maven, il suffit d'une dépendance :
-
-```xml
-<dependency>
-    <groupId>com.h2database</groupId>
-    <artifactId>h2</artifactId>
-    <version>2.5.252</version>
-</dependency>
-```
-
-(Vérifiez la dernière version sur Maven Central. Une dépendance non mise à jour est une faille potentielle.)
-
-L'URL de connexion :
-
-```
-jdbc:h2:mem:foodfast;DB_CLOSE_DELAY=-1
-│    │  │   │        └── garder la base tant que la JVM tourne
-│    │  │   │            (sinon elle disparaît à la fermeture de la dernière connexion)
-│    │  │   └── nom de la base
-│    │  └── en mémoire (« file » pour un fichier sur disque)
-│    └── driver H2
-└── protocole JDBC
-```
-
-Pour PostgreSQL, l'URL serait `jdbc:postgresql://localhost:5432/foodfast`. Le reste du code est identique.
-
-### 2.2 🟢 Se connecter : `Connection` et try-with-resources
-
-Les trois objets JDBC à connaître :
-
-| Objet | Rôle | À fermer ? |
-|---|---|---|
-| `Connection` | la connexion à la base (une session réseau, coûteuse) | oui |
-| `PreparedStatement` | une requête SQL **précompilée**, avec des paramètres `?` | oui |
-| `ResultSet` | un curseur sur les lignes renvoyées par un `SELECT` | oui |
-
-Les trois sont `AutoCloseable` : on les ouvre **toujours** dans un try-with-resources (S3). Une connexion non fermée est une **fuite** : la base n'accepte qu'un nombre limité de connexions, et l'application finit par ne plus pouvoir s'y connecter du tout.
+<details>
+<summary>Solution</summary>
 
 ```java
-// Fichier : H2Hello.java
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
+// Fichier : AtelierCounter.java
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 
-void main() throws SQLException {
-    String url = "jdbc:h2:mem:foodfast;DB_CLOSE_DELAY=-1";
-    // Identifiants lus dans l'environnement, avec une valeur par défaut pour la démo H2 (§2.3).
-    String user = System.getenv().getOrDefault("FOODFAST_DB_USER", "sa");
-    String password = System.getenv().getOrDefault("FOODFAST_DB_PASSWORD", "");
+class OrderCounter {
+    private final AtomicInteger count = new AtomicInteger();
 
-    try (Connection conn = DriverManager.getConnection(url, user, password);
-         PreparedStatement ps = conn.prepareStatement("SELECT H2VERSION()");
-         ResultSet rs = ps.executeQuery()) {
-        rs.next();
-        IO.println("Connecté à H2 " + rs.getString(1));
-    } // rs, ps puis conn sont fermés, dans l'ordre inverse de leur ouverture
-}
-```
-
-`DriverManager` trouve tout seul le driver H2 présent dans le classpath. Il suffit que le `.jar` soit là.
-
-### 2.3 🔒 Identifiants hors du code et moindre privilège
-
-**Le problème.** L'ancienne version de ce cours contenait :
-
-```java
-String password = "secret"; // ❌ mot de passe codé en dur
-```
-
-Un mot de passe dans le code source finit **dans Git**, donc dans l'historique, dans chaque clone, chez chaque prestataire, et parfois sur un dépôt public. Des robots parcourent GitHub en permanence à la recherche de ces secrets. Supprimer la ligne dans un commit suivant ne sert à rien : l'historique la conserve. Un secret qui a fuité doit être **changé**.
-
-**La solution** : le code **lit** les identifiants dans son environnement d'exécution. En développement, ce sont des variables d'environnement (ou un fichier `.env` listé dans `.gitignore`). En production, c'est un gestionnaire de secrets (Vault, AWS Secrets Manager, secrets Kubernetes…), qui les injecte aussi sous forme de variables d'environnement ou de fichiers.
-
-```java
-// Fichier : DbConfigDemo.java
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.SQLException;
-
-/** Configuration de la base, lue dans l'environnement. */
-record DbConfig(String url, String user, String password) {
-
-    static DbConfig fromEnvironment() {
-        return new DbConfig(
-                env("FOODFAST_DB_URL", "jdbc:h2:mem:foodfast;DB_CLOSE_DELAY=-1"),
-                env("FOODFAST_DB_USER", "sa"),
-                env("FOODFAST_DB_PASSWORD", "")); // défaut acceptable UNIQUEMENT pour H2 en mémoire
+    void increment() {
+        count.incrementAndGet(); // lire, ajouter 1, écrire : une seule opération
     }
 
-    private static String env(String name, String demoDefault) {
-        String value = System.getenv(name);
-        return value != null ? value : demoDefault;
-    }
-
-    Connection connect() throws SQLException {
-        return DriverManager.getConnection(url, user, password);
-    }
-
-    // 🔒 Le toString() généré par un record afficherait le mot de passe dans les logs (S3).
-    @Override
-    public String toString() {
-        return "DbConfig[url=" + url + ", user=" + user + ", password=***]";
+    int get() {
+        return count.get();
     }
 }
 
-void main() throws SQLException {
-    var config = DbConfig.fromEnvironment();
-    IO.println(config); // peut être journalisé sans risque
-    try (Connection conn = config.connect()) {
-        IO.println("Connexion ouverte : " + !conn.isClosed());
-    }
-}
-```
-
-> ❌ **Piège : le `toString()` des records.** Un `record` génère un `toString()` qui affiche **tous** ses composants. `log.log(INFO, "Config : " + config)` écrirait le mot de passe en clair dans les journaux. Redéfinissez `toString()` pour masquer les secrets.
-
-> 🔒 **Sécurité — En production, pas de valeur par défaut.** La valeur par défaut `""` n'a de sens que pour une base H2 en mémoire, jetable. En production, si la variable est absente, l'application doit **refuser de démarrer** avec un message clair (`IllegalStateException("Variable FOODFAST_DB_PASSWORD absente")`), plutôt que de tenter une connexion sans mot de passe.
-
-**Le moindre privilège.** Le compte utilisé par l'application ne doit avoir que les droits **nécessaires** : lire et insérer des commandes, pas supprimer des tables ni créer des utilisateurs. Si une injection SQL (§2.7) passe malgré tout, les dégâts sont limités à ce que ce compte peut faire. Le compte administrateur sert uniquement à créer le schéma, au déploiement.
-
-```java
-// Fichier : LeastPrivilege.java
-import java.security.SecureRandom;
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.PreparedStatement;
-import java.sql.SQLException;
-import java.sql.Statement;
-import java.util.Base64;
-
-void main() throws SQLException {
-    String adminUrl = "jdbc:h2:mem:foodfast;DB_CLOSE_DELAY=-1";
-    String appUrl = "jdbc:h2:mem:foodfast"; // même base ; seul l'administrateur règle DB_CLOSE_DELAY
-
-    // Le mot de passe du compte applicatif est généré aléatoirement, jamais écrit dans le code.
-    byte[] random = new byte[24];
-    new SecureRandom().nextBytes(random);
-    String appPassword = Base64.getEncoder().encodeToString(random);
-
-    // 1. Au déploiement, l'administrateur crée le schéma et un compte aux droits limités.
-    try (Connection admin = DriverManager.getConnection(adminUrl,
-            System.getenv().getOrDefault("FOODFAST_DB_USER", "sa"),
-            System.getenv().getOrDefault("FOODFAST_DB_PASSWORD", ""));
-         Statement st = admin.createStatement()) {
-        st.execute("CREATE TABLE orders (id VARCHAR(64) PRIMARY KEY, customer_name VARCHAR(100))");
-        try (PreparedStatement ps = admin.prepareStatement("CREATE USER foodfast_app PASSWORD ?")) {
-            ps.setString(1, appPassword);
-            ps.execute();
-        }
-        st.execute("GRANT SELECT, INSERT ON orders TO foodfast_app"); // ni UPDATE, ni DELETE, ni DROP
-    }
-
-    // 2. L'application se connecte avec ce compte.
-    try (Connection app = DriverManager.getConnection(appUrl, "foodfast_app", appPassword);
-         Statement st = app.createStatement()) {
-        st.executeUpdate("INSERT INTO orders VALUES ('order-1', 'Alice')");
-        IO.println("INSERT autorisé");
-        try {
-            st.execute("DROP TABLE orders");
-        } catch (SQLException e) {
-            IO.println("DROP TABLE refusé (code " + e.getErrorCode() + ")");
+void main() {
+    var counter = new OrderCounter();
+    try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+        for (int t = 0; t < 1_000; t++) {
+            executor.submit(() -> {
+                for (int i = 0; i < 1_000; i++) counter.increment();
+            });
         }
     }
+    IO.println("Commandes comptées : " + counter.get()); // 1000000
 }
 ```
+</details>
 
-```
-INSERT autorisé
-DROP TABLE refusé (code 90096)
-```
+**3. Compter les plats commandés** (⏱️ 10 min). Écrivez un programme qui lance 1 000 tâches virtuelles ; chacune enregistre 100 fois une commande de `"Margherita"` dans une `Map<String, Integer>` partagée. Première version : `HashMap` avec `getOrDefault` puis `put`. Deuxième version : `ConcurrentHashMap` avec `merge` (§1.7). Résultat attendu : la première version affiche moins de `100000` (ou plante), la seconde affiche `100000` à chaque fois.
 
-### 2.4 🟢 Créer le schéma : du SQL lisible avec les text blocks
-
-Le SQL concaténé ligne à ligne (`"SELECT ... " + "FROM ... "`) est illisible et source d'erreurs (l'espace oublié en fin de ligne). Les **text blocks** (Java 15) permettent d'écrire le SQL comme dans un éditeur SQL :
+<details>
+<summary>Solution</summary>
 
 ```java
-private static final String CREATE_TABLE = """
-        CREATE TABLE orders (
-            id            VARCHAR(64)   PRIMARY KEY,
-            customer_name VARCHAR(100)  NOT NULL,
-            total         DECIMAL(10,2) NOT NULL,
-            status        VARCHAR(20)   NOT NULL,
-            created_at    TIMESTAMP     NOT NULL
-        )
-        """;
-```
+// Fichier : AtelierDishCount.java
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executors;
 
-L'indentation commune est retirée automatiquement : la position des `"""` fermants fixe la marge.
-
-Correspondance des types entre Java et SQL :
-
-| Java | SQL | Méthodes JDBC |
-|---|---|---|
-| `String` | `VARCHAR(n)` | `setString` / `getString` |
-| `BigDecimal` (montants !) | `DECIMAL(p, s)` | `setBigDecimal` / `getBigDecimal` |
-| `int` | `INTEGER` | `setInt` / `getInt` |
-| `LocalDateTime` | `TIMESTAMP` | `setObject` / `getObject(col, LocalDateTime.class)` |
-| `enum` | `VARCHAR` | `setString(status.name())` / `OrderStatus.valueOf(rs.getString(...))` |
-
-> ❌ **Piège : `DOUBLE` pour un prix.** Comme en Java (S2), un montant se stocke en `DECIMAL`, jamais en `DOUBLE` ou `FLOAT`.
-
-> ❌ **Piège : un text block n'est pas un `PreparedStatement`.** Un text block est une simple `String`. Y insérer une valeur utilisateur avec `formatted(...)` ou `+` crée exactement la même injection SQL qu'une concaténation (§2.7). Les valeurs passent toujours par des `?`.
-
-### 2.5 🟢 `PreparedStatement` : écrire une commande
-
-Le code JDBC est regroupé dans une classe **repository** : c'est la seule classe qui connaît le SQL. Le reste de l'application manipule des objets.
-
-Pour écrire, trois étapes :
-
-1. `conn.prepareStatement(sql)` avec un `?` à la place de chaque valeur ;
-2. `ps.setXxx(position, valeur)` pour chaque `?`. Les positions commencent à **1** ;
-3. `ps.executeUpdate()`, qui renvoie le nombre de lignes modifiées.
-
-```java
-void save(Order order) throws SQLException {
-    try (Connection conn = connect();
-         PreparedStatement ps = conn.prepareStatement(INSERT)) {
-        ps.setString(1, order.getId());                 // 1er ?
-        ps.setString(2, order.getCustomer().getName()); // 2e ?
-        ps.setBigDecimal(3, order.getTotal());
-        ps.setString(4, order.getStatus().name());      // enum stockée par son nom
-        ps.setObject(5, order.getCreatedAt());          // LocalDateTime directement (JDBC 4.2)
-        ps.executeUpdate();
-    }
-}
-```
-
-> ❌ **Piège : les index commencent à 1.** `ps.setString(0, …)` lève une `SQLException`. Les colonnes d'un `ResultSet` sont aussi numérotées à partir de 1.
-
-### 2.6 🟢 `ResultSet` : relire et mapper vers des objets
-
-Pour lire :
-
-- `ps.executeQuery()` renvoie un `ResultSet`. C'est un **curseur** placé **avant** la première ligne ;
-- `rs.next()` avance d'une ligne et renvoie `false` quand il n'y en a plus ;
-- `rs.getXxx("colonne")` lit une colonne de la ligne courante.
-
-On transforme ensuite chaque ligne en objet Java : c'est le **mapping**. Comme `Order` génère son identifiant et sa date à la construction (modèle S2), on relit les commandes sous la forme d'un `record OrderSummary` : une vue immuable de ce qui est stocké.
-
-Voici le repository complet, avec une démonstration :
-
-```java
-// Fichier : OrderRepositoryDemo.java
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.sql.*;
-import java.time.LocalDateTime;
-import java.util.*;
-
-// --- Modèle FoodFast (extrait de S2, méthodes inutiles ici retirées) ---
-enum DishSize { SMALL, MEDIUM, LARGE }
-enum OrderStatus { PENDING, CONFIRMED, PREPARING, IN_DELIVERY, DELIVERED, CANCELLED }
-
-record Dish(String name, BigDecimal price, DishSize size) {
-    Dish {
-        Objects.requireNonNull(name, "name");
-        Objects.requireNonNull(price, "price");
-        Objects.requireNonNull(size, "size");
-        price = price.setScale(2, RoundingMode.HALF_UP);
-    }
-}
-
-abstract class User {
-    private final UUID id = UUID.randomUUID();
-    private final String name;
-    private final String email;
-    protected User(String name, String email) {
-        this.name = Objects.requireNonNull(name);
-        this.email = Objects.requireNonNull(email);
-    }
-    public UUID getId() { return id; }
-    public String getName() { return name; }
-    public String getEmail() { return email; }
-    public abstract String role();
-}
-
-class Customer extends User {
-    private final String address;
-    Customer(String name, String email, String address) {
-        super(name, email);
-        this.address = Objects.requireNonNull(address);
-    }
-    public String getAddress() { return address; }
-    @Override public String role() { return "CLIENT"; }
-}
-
-class Order {
-    private final String id = "order-" + UUID.randomUUID();
-    private final Customer customer;
-    private final Map<Dish, Integer> items = new LinkedHashMap<>();
-    private final LocalDateTime createdAt = LocalDateTime.now();
-    private OrderStatus status = OrderStatus.PENDING;
-
-    Order(Customer customer) { this.customer = Objects.requireNonNull(customer); }
-
-    public void addDish(Dish dish, int quantity) {
-        if (status != OrderStatus.PENDING) throw new IllegalStateException("Commande déjà validée");
-        if (quantity <= 0) throw new IllegalArgumentException("Quantité invalide : " + quantity);
-        items.merge(dish, quantity, Integer::sum);
-    }
-    public BigDecimal getTotal() {
-        BigDecimal total = BigDecimal.ZERO;
-        for (Map.Entry<Dish, Integer> e : items.entrySet()) {
-            total = total.add(e.getKey().price().multiply(BigDecimal.valueOf(e.getValue())));
-        }
-        return total;
-    }
-    public void confirm() {
-        if (status != OrderStatus.PENDING || items.isEmpty()) throw new IllegalStateException("Confirmation impossible");
-        status = OrderStatus.CONFIRMED;
-    }
-    public String getId() { return id; }
-    public Customer getCustomer() { return customer; }
-    public OrderStatus getStatus() { return status; }
-    public LocalDateTime getCreatedAt() { return createdAt; }
-}
-
-// --- S3 : exception métier ---
-class OrderNotFoundException extends RuntimeException {
-    private final String orderId;
-
-    OrderNotFoundException(String orderId) {
-        super("Commande introuvable : " + orderId);
-        this.orderId = orderId;
-    }
-
-    public String getOrderId() { return orderId; }
-}
-
-// --- S4 : persistance ---
-
-/** Ce que la base renvoie pour une commande : une vue immuable. */
-record OrderSummary(String id, String customerName, BigDecimal total,
-                    OrderStatus status, LocalDateTime createdAt) {}
-
-class OrderRepository {
-    private static final String CREATE_TABLE = """
-            CREATE TABLE IF NOT EXISTS orders (
-                id            VARCHAR(64)   PRIMARY KEY,
-                customer_name VARCHAR(100)  NOT NULL,
-                total         DECIMAL(10,2) NOT NULL,
-                status        VARCHAR(20)   NOT NULL,
-                created_at    TIMESTAMP     NOT NULL
-            )
-            """;
-    private static final String INSERT = """
-            INSERT INTO orders (id, customer_name, total, status, created_at)
-            VALUES (?, ?, ?, ?, ?)
-            """;
-    private static final String SELECT_BY_ID = """
-            SELECT id, customer_name, total, status, created_at
-            FROM orders
-            WHERE id = ?
-            """;
-    private static final String SELECT_BY_CUSTOMER = """
-            SELECT id, customer_name, total, status, created_at
-            FROM orders
-            WHERE customer_name = ?
-            ORDER BY created_at
-            """;
-
-    private final String url;
-    private final String user;
-    private final String password;
-
-    OrderRepository(String url, String user, String password) {
-        this.url = url;
-        this.user = user;
-        this.password = password;
-    }
-
-    private Connection connect() throws SQLException {
-        return DriverManager.getConnection(url, user, password);
-    }
-
-    void createSchema() throws SQLException {
-        try (Connection conn = connect();
-             Statement st = conn.createStatement()) {
-            st.execute(CREATE_TABLE); // aucune donnée externe : un Statement simple suffit
-        }
-    }
-
-    void save(Order order) throws SQLException {
-        try (Connection conn = connect();
-             PreparedStatement ps = conn.prepareStatement(INSERT)) {
-            ps.setString(1, order.getId());                 // 1er ?
-            ps.setString(2, order.getCustomer().getName()); // 2e ?
-            ps.setBigDecimal(3, order.getTotal());
-            ps.setString(4, order.getStatus().name());      // enum stockée par son nom
-            ps.setObject(5, order.getCreatedAt());          // LocalDateTime directement (JDBC 4.2)
-            ps.executeUpdate();
-        }
-    }
-
-    Optional<OrderSummary> findById(String id) throws SQLException {
-        try (Connection conn = connect();
-             PreparedStatement ps = conn.prepareStatement(SELECT_BY_ID)) {
-            ps.setString(1, id);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? Optional.of(toSummary(rs)) : Optional.empty();
-            }
-        }
-    }
-
-    List<OrderSummary> findByCustomerName(String customerName) throws SQLException {
-        try (Connection conn = connect();
-             PreparedStatement ps = conn.prepareStatement(SELECT_BY_CUSTOMER)) {
-            ps.setString(1, customerName);
-            try (ResultSet rs = ps.executeQuery()) {
-                List<OrderSummary> result = new ArrayList<>();
-                while (rs.next()) {
-                    result.add(toSummary(rs));
+void main() {
+    Map<String, Integer> unsafe = new HashMap<>();
+    Map<String, Integer> safe = new ConcurrentHashMap<>();
+    try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+        for (int t = 0; t < 1_000; t++) {
+            executor.submit(() -> {
+                for (int i = 0; i < 100; i++) {
+                    // ❌ deux appels séparés : un autre thread écrit entre les deux
+                    unsafe.put("Margherita", unsafe.getOrDefault("Margherita", 0) + 1);
+                    // ✅ lire, ajouter, écrire en une seule opération atomique
+                    safe.merge("Margherita", 1, Integer::sum);
                 }
-                return result;
-            }
+            });
         }
     }
-
-    // Une ligne du ResultSet → un objet Java.
-    private static OrderSummary toSummary(ResultSet rs) throws SQLException {
-        return new OrderSummary(
-                rs.getString("id"),
-                rs.getString("customer_name"),
-                rs.getBigDecimal("total"),
-                OrderStatus.valueOf(rs.getString("status")),
-                rs.getObject("created_at", LocalDateTime.class));
-    }
-}
-
-void main() throws SQLException {
-    var repository = new OrderRepository(
-            "jdbc:h2:mem:foodfast;DB_CLOSE_DELAY=-1",
-            System.getenv().getOrDefault("FOODFAST_DB_USER", "sa"),
-            System.getenv().getOrDefault("FOODFAST_DB_PASSWORD", ""));
-    repository.createSchema();
-
-    var pizza = new Dish("Margherita", new BigDecimal("12.5"), DishSize.MEDIUM);
-    var tiramisu = new Dish("Tiramisu", new BigDecimal("6.90"), DishSize.SMALL);
-    var alice = new Customer("Alice", "alice@example.com", "10 rue de Paris");
-
-    var order = new Order(alice);
-    order.addDish(pizza, 2);
-    order.addDish(tiramisu, 1);
-    order.confirm();
-    repository.save(order);
-
-    OrderSummary found = repository.findById(order.getId())
-            .orElseThrow(() -> new OrderNotFoundException(order.getId()));
-    IO.println("Relue : " + found.customerName() + ", " + found.total() + " €, " + found.status());
-    IO.println("Commandes d'Alice : " + repository.findByCustomerName("Alice").size());
-    IO.println("Commande inconnue : " + repository.findById("order-inconnue"));
+    IO.println("HashMap + get/put : " + unsafe.get("Margherita"));
+    IO.println("ConcurrentHashMap + merge : " + safe.get("Margherita")); // 100000
 }
 ```
 
-```
-Relue : Alice, 31.90 €, CONFIRMED
-Commandes d'Alice : 1
-Commande inconnue : Optional.empty
-```
+Même une `ConcurrentHashMap` donne un résultat faux avec `getOrDefault` puis `put` : chaque appel est sûr, la **suite** d'appels ne l'est pas.
+</details>
 
-Remarques :
+**4. 🔒 Le bon d'achat à usage unique** (⏱️ 10 min). Un bon `CADEAU20` vaut 20 € et ne doit servir qu'une fois. Écrivez `redeem(String code)` sur une `ConcurrentHashMap<String, Integer>`, puis lancez 200 tâches qui l'appellent en même temps et comptez les succès avec un `AtomicInteger`. Version ❌ : `get`, puis `Thread.sleep(5)` (l'écriture en base), puis `remove`. Version ✅ : un seul `remove` (§1.8). Résultat attendu : la version ❌ accepte le bon bien plus d'une fois ; la version ✅ exactement une fois.
 
-- **Une connexion par opération**, ouverte et fermée dans la méthode. Avec `DriverManager`, c'est coûteux (une connexion réseau à chaque appel). En production, on utilise un **pool de connexions** (HikariCP) exposé sous la forme d'un `javax.sql.DataSource` : `dataSource.getConnection()` emprunte une connexion déjà ouverte, et `close()` la rend au pool. Le code du repository ne change presque pas.
-- **`findById` renvoie un `Optional`** (S2) : « pas trouvé » n'est pas une erreur technique. C'est l'appelant qui décide si c'est une erreur métier (`OrderNotFoundException`, S3).
-- **`SQLException` est une exception vérifiée.** Ici, on la laisse remonter (`throws SQLException`). Dans une application en couches, on l'enveloppe souvent dans une exception non vérifiée propre à la couche de persistance, **en conservant la cause** (`new DataAccessException("…", e)`). Et on ne renvoie jamais son message brut à l'utilisateur : il contient le SQL et des détails du schéma (CWE-209, S3).
-- **`SELECT *` est évité** : on liste les colonnes. Le code ne casse pas si une colonne est ajoutée, et on ne lit pas de données inutiles (ou sensibles).
-
-> ❌ **Piège : oublier `rs.next()`.** Le curseur commence **avant** la première ligne. Appeler `rs.getString("id")` sans `rs.next()` lève une `SQLException`.
-
-### 2.7 🔒 Injection SQL
-
-**Le problème.** L'injection SQL (CWE-89, catégorie A03 « Injection » du Top 10 OWASP) reste l'une des failles les plus exploitées. Le principe : une **donnée** fournie par l'utilisateur est collée dans le texte d'une requête SQL. Si elle contient des caractères spéciaux du SQL (`'`, `--`, `;`), elle **change la structure** de la requête.
-
-Démonstration complète : le support client recherche les commandes d'un client par son nom.
+<details>
+<summary>Solution (version ✅)</summary>
 
 ```java
-// Fichier : SqlInjectionDemo.java
-import java.sql.*;
-import java.util.ArrayList;
-import java.util.List;
+// Fichier : AtelierVoucher.java
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 
-// ❌ VULNÉRABLE : la saisie de l'utilisateur devient du code SQL.
-List<String> findByCustomerUnsafe(Connection conn, String name) throws SQLException {
-    String sql = "SELECT id, customer_name, total FROM orders WHERE customer_name = '" + name + "'";
-    IO.println("   SQL exécuté : " + sql);
-    try (Statement st = conn.createStatement();
-         ResultSet rs = st.executeQuery(sql)) {
-        return readRows(rs);
+final Map<String, Integer> vouchers = new ConcurrentHashMap<>(Map.of("CADEAU20", 20));
+
+boolean redeem(String code) throws InterruptedException {
+    Integer amount = vouchers.remove(code); // vérifier ET consommer, atomiquement
+    if (amount == null) {
+        return false;                       // déjà utilisé, ou inconnu
     }
+    Thread.sleep(5);                        // simule l'écriture en base
+    return true;
 }
 
-// ✅ SÛR : la requête a une structure fixe, la saisie n'est qu'une valeur.
-List<String> findByCustomer(Connection conn, String name) throws SQLException {
-    String sql = "SELECT id, customer_name, total FROM orders WHERE customer_name = ?";
-    try (PreparedStatement ps = conn.prepareStatement(sql)) {
-        ps.setString(1, name);
-        try (ResultSet rs = ps.executeQuery()) {
-            return readRows(rs);
+void main() {
+    var accepted = new AtomicInteger();
+    try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+        for (int i = 0; i < 200; i++) {
+            executor.submit(() -> {
+                if (redeem("CADEAU20")) accepted.incrementAndGet();
+                return null;                // Callable : redeem peut lever InterruptedException
+            });
         }
     }
-}
-
-List<String> readRows(ResultSet rs) throws SQLException {
-    List<String> rows = new ArrayList<>();
-    while (rs.next()) {
-        rows.add(rs.getString("id") + " (" + rs.getString("customer_name") + ", "
-                + rs.getBigDecimal("total") + " €)");
-    }
-    return rows;
-}
-
-void main() throws SQLException {
-    try (Connection conn = DriverManager.getConnection("jdbc:h2:mem:foodfast;DB_CLOSE_DELAY=-1",
-            System.getenv().getOrDefault("FOODFAST_DB_USER", "sa"),
-            System.getenv().getOrDefault("FOODFAST_DB_PASSWORD", ""));
-         Statement st = conn.createStatement()) {
-        st.execute("""
-                CREATE TABLE orders (
-                    id            VARCHAR(64)   PRIMARY KEY,
-                    customer_name VARCHAR(100)  NOT NULL,
-                    total         DECIMAL(10,2) NOT NULL
-                )""");
-        st.execute("""
-                INSERT INTO orders VALUES
-                    ('order-1', 'Alice', 31.90),
-                    ('order-2', 'Bob',   18.00),
-                    ('order-3', 'Chloé', 42.50)""");
-
-        String attack = "' OR '1'='1";
-
-        IO.println("❌ Recherche normale « Alice » :");
-        IO.println("   " + findByCustomerUnsafe(conn, "Alice"));
-        IO.println("❌ Recherche malveillante « " + attack + " » :");
-        IO.println("   " + findByCustomerUnsafe(conn, attack));
-        IO.println("✅ PreparedStatement, même saisie :");
-        IO.println("   " + findByCustomer(conn, attack));
-    }
+    IO.println("Bon accepté " + accepted.get() + " fois sur 200"); // 1
 }
 ```
-
-```
-❌ Recherche normale « Alice » :
-   SQL exécuté : SELECT id, customer_name, total FROM orders WHERE customer_name = 'Alice'
-   [order-1 (Alice, 31.90 €)]
-❌ Recherche malveillante « ' OR '1'='1 » :
-   SQL exécuté : SELECT id, customer_name, total FROM orders WHERE customer_name = '' OR '1'='1'
-   [order-1 (Alice, 31.90 €), order-2 (Bob, 18.00 €), order-3 (Chloé, 42.50 €)]
-✅ PreparedStatement, même saisie :
-   []
-```
-
-**Pourquoi ça marche ?** Lisez la requête générée : `WHERE customer_name = '' OR '1'='1'`. La première apostrophe de la saisie **ferme** la chaîne SQL ; la suite, `OR '1'='1'`, est interprétée comme du **code**. La condition est vraie pour toutes les lignes : l'attaquant voit les commandes de **tous** les clients.
-
-Avec d'autres saisies, l'attaquant peut :
-
-- contourner une authentification : `admin' --` (le `--` met en commentaire la vérification du mot de passe) ;
-- lire d'autres tables : `' UNION SELECT login, password_hash, 0 FROM users --` ;
-- modifier ou détruire des données, selon les droits du compte (d'où le moindre privilège, §2.3).
-
-**Pourquoi `PreparedStatement` protège ?** La requête `… WHERE customer_name = ?` est envoyée et **analysée par la base avant** que la valeur ne soit connue. Sa structure est figée. La valeur est ensuite transmise **séparément**, comme une donnée : la base cherche un client qui s'appelle littéralement `' OR '1'='1`. Il n'y a pas d'« échappement » des apostrophes : la valeur n'est simplement jamais interprétée comme du SQL.
-
-> ❌ **Piège : « j'échappe les apostrophes moi-même ».** Remplacer `'` par `''` à la main, filtrer les mots `OR` ou `DROP`… Ces filtres maison sont contournés (encodages, commentaires, autres caractères spéciaux selon la base). **La seule protection fiable, ce sont les paramètres `?`.** La validation des entrées (S1) reste utile, en complément.
-
-> ❌ **Piège : « cette valeur ne vient pas de l'utilisateur ».** Un identifiant lu dans la base, un en-tête HTTP, un nom de fichier, un champ caché d'un formulaire : tout ce qui vient de l'extérieur du programme peut être contrôlé par un attaquant. Utilisez **toujours** `PreparedStatement` pour les valeurs, même quand elles semblent sûres.
-
-### 2.8 🔒 Les limites de `PreparedStatement` : les noms de colonnes
-
-Un `?` remplace une **valeur**, jamais un **nom** de colonne ou de table, ni un mot-clé SQL. `ORDER BY ?` ne fait pas ce que vous croyez (la base trie sur une constante). Pour laisser l'utilisateur choisir le tri, on utilise une **liste blanche** : la saisie sert à **choisir** parmi des valeurs connues, elle n'est jamais recopiée dans le SQL.
-
-```java
-// Fichier : SortWhitelist.java
-import java.sql.*;
-
-// ✅ Liste blanche : l'entrée choisit parmi des colonnes connues, elle n'est jamais copiée dans le SQL.
-String sortColumn(String userChoice) {
-    return switch (userChoice) {
-        case "date" -> "created_at";
-        case "total" -> "total";
-        default -> throw new IllegalArgumentException("Tri non autorisé");
-    };
-}
-
-void main() throws SQLException {
-    try (Connection conn = DriverManager.getConnection("jdbc:h2:mem:foodfast;DB_CLOSE_DELAY=-1",
-            System.getenv().getOrDefault("FOODFAST_DB_USER", "sa"),
-            System.getenv().getOrDefault("FOODFAST_DB_PASSWORD", ""));
-         Statement st = conn.createStatement()) {
-        st.execute("CREATE TABLE orders (id VARCHAR(64), total DECIMAL(10,2), created_at TIMESTAMP)");
-        st.execute("""
-                INSERT INTO orders VALUES
-                    ('order-1', 31.90, TIMESTAMP '2026-10-23 19:55:00'),
-                    ('order-2', 18.00, TIMESTAMP '2026-10-23 20:05:00')""");
-
-        String sql = "SELECT id FROM orders ORDER BY " + sortColumn("total"); // constante sûre
-        try (PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) IO.println(rs.getString("id"));
-        }
-
-        try {
-            sortColumn("total; DROP TABLE orders");
-        } catch (IllegalArgumentException e) {
-            IO.println("Refusé : " + e.getMessage());
-        }
-    }
-}
-```
-
-```
-order-2
-order-1
-Refusé : Tri non autorisé
-```
-
-### 2.9 🔵 Transactions
-
-**Le problème.** Passer une commande, c'est **deux** écritures : insérer la commande, et décrémenter le stock. Si la seconde échoue (plus de stock), la première ne doit pas rester. Sinon la base contient une commande pour un plat qui n'a jamais été réservé.
-
-**Comment ?** Par défaut, JDBC est en mode **auto-commit** : chaque requête est validée immédiatement, toute seule. Pour grouper plusieurs requêtes en une **transaction** (tout ou rien) :
-
-1. `conn.setAutoCommit(false)` ;
-2. exécuter les requêtes ;
-3. `conn.commit()` si tout s'est bien passé, `conn.rollback()` sinon.
-
-```java
-// Fichier : TransactionDemo.java
-import java.sql.*;
-
-void placeOrder(Connection conn, String orderId, String dish) throws SQLException {
-    conn.setAutoCommit(false);
-    try (PreparedStatement insert = conn.prepareStatement(
-                 "INSERT INTO orders (id, dish) VALUES (?, ?)");
-         PreparedStatement decrement = conn.prepareStatement(
-                 "UPDATE stock SET portions = portions - 1 WHERE dish = ?")) {
-        insert.setString(1, orderId);
-        insert.setString(2, dish);
-        insert.executeUpdate();
-
-        decrement.setString(1, dish);
-        decrement.executeUpdate();  // viole CHECK (portions >= 0) s'il n'en reste plus
-
-        conn.commit();              // ✅ les deux écritures, ou…
-    } catch (SQLException e) {
-        conn.rollback();            // ✅ … aucune
-        throw e;                    // on n'avale pas l'exception (S3)
-    } finally {
-        conn.setAutoCommit(true);
-    }
-}
-
-void main() throws SQLException {
-    try (Connection conn = DriverManager.getConnection("jdbc:h2:mem:foodfast;DB_CLOSE_DELAY=-1",
-            System.getenv().getOrDefault("FOODFAST_DB_USER", "sa"),
-            System.getenv().getOrDefault("FOODFAST_DB_PASSWORD", ""));
-         Statement st = conn.createStatement()) {
-        st.execute("CREATE TABLE orders (id VARCHAR(64) PRIMARY KEY, dish VARCHAR(100))");
-        st.execute("""
-                CREATE TABLE stock (
-                    dish     VARCHAR(100) PRIMARY KEY,
-                    portions INT NOT NULL CHECK (portions >= 0)
-                )""");
-        st.execute("INSERT INTO stock VALUES ('Tiramisu', 1)");
-
-        placeOrder(conn, "order-1", "Tiramisu");
-        IO.println("order-1 : commande passée");
-        try {
-            placeOrder(conn, "order-2", "Tiramisu");
-        } catch (SQLException e) {
-            IO.println("order-2 : refusée, transaction annulée");
-        }
-
-        try (ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM orders")) {
-            rs.next();
-            IO.println("Commandes en base : " + rs.getInt(1)); // 1 : order-2 n'a laissé aucune trace
-        }
-    }
-}
-```
-
-```
-order-1 : commande passée
-order-2 : refusée, transaction annulée
-Commandes en base : 1
-```
-
-Notez que la contrainte `CHECK (portions >= 0)` règle aussi le TOCTOU de la « dernière portion » (§1.9) **au niveau de la base** : même avec dix serveurs en parallèle, le stock ne peut pas devenir négatif. Les garanties de la base (contraintes, clés primaires, transactions) sont le dernier rempart contre les race conditions entre plusieurs machines.
-
-> 🔵 Dans une vraie application, la connexion vient d'un pool et la transaction couvre souvent plusieurs repositories. Les frameworks (Spring, Jakarta EE) gèrent alors `commit` et `rollback` pour vous (`@Transactional`). Le principe reste exactement celui-ci.
+</details>
 
 ---
 
-## 3. 🔒 Sécurité : pour aller plus loin
+## 2. 🔒 Sécurité : pour aller plus loin
 
-### 3.1 🔵🔒 Stocker des mots de passe : PBKDF2
+### 2.1 🔵🔒 Stocker des mots de passe : PBKDF2
 
-**Le problème.** FoodFast stocke les comptes clients. Si la base fuite (injection SQL, sauvegarde mal protégée, employé malveillant), que trouve l'attaquant ?
+**Le problème.** L'appli de livraison stocke les comptes clients. Si la base fuite (injection SQL, sauvegarde mal protégée, employé malveillant), que trouve l'attaquant ?
 
 | Stockage | Ce que l'attaquant obtient |
 |---|---|
@@ -1719,7 +1126,7 @@ Les détails qui comptent :
 - **`char[]` plutôt que `String`** pour le mot de passe : un tableau peut être effacé après usage (`clearPassword()`), une `String` reste en mémoire jusqu'au passage du ramasse-miettes.
 - Les **itérations sont stockées** avec le haché : le jour où vous les augmentez, les anciens comptes restent vérifiables, et on les re-hache à leur prochaine connexion.
 
-### 3.2 🟣🔒 L'API KDF (JEP 510, finale en Java 25) : dériver des clés, pas hacher des mots de passe
+### 2.2 🟣🔒 L'API KDF (JEP 510, finale en Java 25) : dériver des clés, pas hacher des mots de passe
 
 Java 25 ajoute une API standard de **fonctions de dérivation de clés** : la classe `javax.crypto.KDF`, avec l'algorithme **HKDF** (RFC 5869). Son nom ressemble à PBKDF2, mais son usage est **différent**.
 
@@ -1737,7 +1144,7 @@ void main() throws Exception {
     // Secret maître de haute entropie : 32 octets aléatoires (jamais un mot de passe).
     byte[] masterSecret = new byte[32];
     new SecureRandom().nextBytes(masterSecret);
-    byte[] salt = "foodfast-v1".getBytes();
+    byte[] salt = "livraison-v1".getBytes();
 
     KDF hkdf = KDF.getInstance("HKDF-SHA256");
 
@@ -1782,14 +1189,14 @@ L'API en trois étapes :
 2. `HKDFParameterSpec.ofExtract().addIKM(secret).addSalt(sel).thenExpand(info, longueur)` décrit la dérivation (*extract* puis *expand*, comme dans la RFC) ;
 3. `deriveKey("AES", params)` renvoie une `SecretKey`, et `deriveData(params)` renvoie des octets bruts.
 
-> 🔒 **Sécurité — HKDF ne sert PAS à hacher des mots de passe.** HKDF suppose que le secret d'entrée est déjà imprévisible. Il est donc conçu pour être **rapide** : la dernière ligne de la démo montre qu'on teste des milliers de candidats en quelques millisecondes. Un mot de passe humain a peu d'entropie : un attaquant qui a volé la base essaierait des milliards de mots de passe courants. Pour les mots de passe, il faut une fonction **lente et salée** : PBKDF2 (§3.1), ou Argon2id, bcrypt, scrypt via une bibliothèque.
+> 🔒 **Sécurité — HKDF ne sert PAS à hacher des mots de passe.** HKDF suppose que le secret d'entrée est déjà imprévisible. Il est donc conçu pour être **rapide** : la dernière ligne de la démo montre qu'on teste des milliers de candidats en quelques millisecondes. Un mot de passe humain a peu d'entropie : un attaquant qui a volé la base essaierait des milliards de mots de passe courants. Pour les mots de passe, il faut une fonction **lente et salée** : PBKDF2 (§2.1), ou Argon2id, bcrypt, scrypt via une bibliothèque.
 >
 > | Entrée | Outil |
 > |---|---|
 > | Mot de passe choisi par un humain | PBKDF2, Argon2id, bcrypt, scrypt (**lents**) |
 > | Secret aléatoire ou issu d'un échange de clés | HKDF via l'API `KDF` (**rapide**) |
 
-### 3.3 🔒 Désérialisation Java : ne désérialisez jamais une donnée non fiable
+### 2.3 🔒 Désérialisation Java : ne désérialisez jamais une donnée non fiable
 
 Ce cours n'enseigne pas la sérialisation Java (`Serializable`, `ObjectOutputStream`, `ObjectInputStream`). Ce n'est pas un oubli : c'est un mécanisme **dangereux**, que ses concepteurs eux-mêmes considèrent comme une erreur historique. Vous le rencontrerez pourtant dans du code ancien, et vous devez savoir pourquoi il est dangereux.
 
@@ -1811,7 +1218,7 @@ Pour un code ancien, le filtre se configure ainsi :
 ```java
 // Liste blanche : uniquement nos classes de données, profondeur et taille limitées ; tout le reste est refusé.
 ObjectInputFilter filter = ObjectInputFilter.Config.createFilter(
-        "com.foodfast.legacy.OrderSnapshot;java.lang.String;java.math.*;maxdepth=5;maxbytes=10000;!*");
+        "com.example.legacy.OrderSnapshot;java.lang.String;java.math.*;maxdepth=5;maxbytes=10000;!*");
 
 try (var in = new ObjectInputStream(new ByteArrayInputStream(receivedBytes))) {
     in.setObjectInputFilter(filter);   // AVANT le premier readObject()
@@ -1825,6 +1232,108 @@ On peut aussi définir le filtre pour toute la JVM, sans toucher au code : `java
 
 ---
 
+## 3. 🔵 Observer la JVM : VisualVM
+
+> Cette partie est 🔵 : elle n'est pas évaluée. Ce sont des outils de professionnel, utiles le jour où une application est lente ou que sa mémoire explose.
+
+### 3.1 🔵 Pourquoi ? « C'est lent » et « ça plante au bout de deux heures »
+
+Deux plaintes reviennent sans cesse en entreprise :
+- **« C'est lent. »** Où passe le temps ? Deviner est presque toujours faux : il faut **mesurer**.
+- **« Ça plante au bout de deux heures avec `OutOfMemoryError`. »** Qui garde tous ces objets en mémoire ?
+
+Le JDK sait répondre : la JVM publie en continu sa mémoire, ses threads et le travail du ramasse-miettes (*garbage collector*, GC). Il suffit d'un outil pour **regarder**.
+
+### 3.2 🔵 Les outils, en un tableau
+
+| Outil | Fourni avec le JDK ? | Pour quoi faire |
+|---|---|---|
+| **VisualVM** | non, gratuit : [visualvm.github.io](https://visualvm.github.io) | Tout voir en direct, avec des graphiques : mémoire, GC, threads, méthodes qui coûtent. **Celui qu'on utilise ici.** |
+| `jconsole` | oui | L'ancêtre de VisualVM, plus pauvre. |
+| **JFR** (*Java Flight Recorder*) et **JDK Mission Control** | JFR oui ; Mission Control, gratuit, à part | Une « boîte noire » qui enregistre presque sans ralentir l'application, utilisable en production. Mission Control analyse l'enregistrement. |
+| `jcmd` | oui | La ligne de commande pour tout faire sur un serveur sans écran : `jcmd` liste les JVM, `jcmd <pid> GC.heap_info`, `jcmd <pid> Thread.print`… |
+
+En production, on ne branche pas VisualVM sur un serveur : on garde JFR actif, et l'application exporte ses métriques vers un tableau de bord (Micrometer, Prometheus, Grafana).
+
+### 3.3 🔵 Un programme à observer
+
+Ce programme compte des clics, comme ShortLink, et il a **deux défauts** :
+- il garde **chaque** clic pour toujours ;
+- il calcule une description avec `+=` dans une boucle.
+
+Un thread nommé `clics` travaille en fond. `main` attend que vous appuyiez sur Entrée.
+
+```java
+// Fichier : LeakyClicks.java
+record Click(String code, long at) { }
+
+// ❌ chaque clic est gardé pour toujours : la Map ne fait que grossir
+Map<String, List<Click>> history = new HashMap<>();
+
+String describe(long n) {
+    String text = "";
+    for (int i = 0; i < 50; i++) {
+        text += n % 10;   // ❌ une nouvelle String à chaque tour
+    }
+    return text;
+}
+
+void record(long n) {
+    String code = "c" + (n % 1_000);
+    describe(n);
+    history.computeIfAbsent(code, k -> new ArrayList<>())
+            .add(new Click(code, System.nanoTime()));
+}
+
+void main() {
+    Thread worker = Thread.ofPlatform().name("clics").daemon(true).start(() -> {
+        for (long n = 0; ; n++) {
+            record(n);
+            if (n % 1_000 == 0) {
+                try {
+                    Thread.sleep(10);   // ≈ 100 000 clics par seconde
+                } catch (InterruptedException e) {
+                    return;
+                }
+            }
+        }
+    });
+    IO.println("PID " + ProcessHandle.current().pid() + " : ouvrez VisualVM");
+    IO.readln("Entrée pour arrêter… ");
+}
+```
+
+`daemon(true)` : la JVM n'attend pas ce thread pour s'arrêter. Quand `main` se termine, après Entrée, le programme s'arrête.
+
+### 3.4 🔵 VisualVM, pas à pas
+
+1. **Installer.** Téléchargez VisualVM sur [visualvm.github.io](https://visualvm.github.io) : un `.dmg` sur macOS, un `.zip` ailleurs, à décompresser puis lancer avec `bin/visualvm`. VisualVM a besoin d'un JDK : s'il ne le trouve pas, lancez-le avec `--jdkhome <dossier du JDK>`.
+2. **Lancer le programme** dans un terminal : `java LeakyClicks.java`. Il affiche son PID (le numéro du processus).
+3. **S'attacher.** Dans VisualVM, panneau de gauche, *Local* : votre programme apparaît avec son PID. Double-cliquez dessus.
+4. **Onglet *Monitor*.** Quatre graphiques : CPU, mémoire (*Heap*), classes, threads.
+   - Le graphique *Heap* monte en **dents de scie** : le programme crée des objets, le GC les ramasse. C'est normal.
+   - Ce qui ne l'est pas : le **bas** des dents monte aussi. Cliquez sur ***Perform GC*** : la mémoire ne redescend presque pas. Des objets restent **accessibles**, le GC n'a pas le droit de les ramasser : c'est une **fuite mémoire**. Sur une machine de TP, le tas dépasse 400 Mo en moins de 30 secondes.
+5. **Onglet *Threads*.** Le thread `clics` est toujours vert (il travaille), `main` attend. Voilà pourquoi on **nomme** ses threads : `Thread-7` ne dirait rien à personne.
+6. **Onglet *Sampler* → *CPU*.** VisualVM regarde, plusieurs fois par seconde, quelle méthode chaque thread exécute. En tête : `describe`. Les `+=` sur une `String` recopient toute la chaîne à chaque tour, et c'est là que passe le temps.
+7. **Onglet *Sampler* → *Memory*.** Le nombre d'instances de `Click` ne fait que monter.
+8. **Le coupable.** Dans *Monitor*, bouton ***Heap Dump*** : VisualVM photographie toute la mémoire. Dans la vue *Objects*, triez par taille, puis ouvrez une instance de `Click` et cherchez ce qui la retient (*GC root*). Vous remontez jusqu'à `history` : c'est la `Map` qui retient tous les clics.
+
+**La correction.**
+- Pour compter des clics, on n'a pas besoin de garder chaque clic : une `Map<String, Long>` et `merge(code, 1L, Long::sum)` suffisent (§1.7). On garde une valeur par code, plus une liste qui grossit.
+- Pour la description, un `StringBuilder`, ou mieux, pas de boucle du tout.
+
+Relancez avec la correction : le bas des dents de scie reste plat, et `describe` disparaît du *Sampler*.
+
+> ⚠️ **Piège : le *Profiler* au lieu du *Sampler*.** L'onglet *Profiler* instrumente **chaque** appel de méthode. C'est précis, mais cela ralentit énormément le programme, au point de fausser la mesure. Commencez toujours par le *Sampler*.
+
+> ⚠️ **Piège : les threads virtuels sont invisibles.** VisualVM et `jconsole` montrent les threads de la plateforme. Les milliers de threads virtuels du §1.3 n'y apparaissent pas : on voit seulement les quelques threads porteurs, nommés `ForkJoinPool-1-worker-…`. Pour lister les threads virtuels : `jcmd <pid> Thread.dump_to_file -format=json threads.json`.
+
+> 🔒 **Sécurité.** Un *heap dump* contient **toute** la mémoire du programme : mots de passe, jetons de session, données personnelles. C'est un fichier sensible : ne le joignez jamais à un ticket, ne le commitez jamais.
+
+À faire sur votre ShortLink : l'exercice **B7** de la fiche bonus du TP.
+
+---
+
 ## 4. Ce qu'il faut retenir
 
 **Concurrence**
@@ -1832,17 +1341,12 @@ On peut aussi définir le filtre pour toute la JVM, sans toucher au code : `java
 - Des threads partagent la mémoire : toute donnée **mutable et partagée** est un risque.
 - `ExecutorService` dans un **try-with-resources** ; `newVirtualThreadPerTaskExecutor()` pour les tâches qui attendent (réseau, base). `close()` attend la fin des tâches.
 - `count++` n'est **pas** atomique. Une race condition se démontre avec beaucoup d'opérations, et un test qui passe ne prouve rien.
-- Corrections : `AtomicInteger` (une variable), `synchronized` (plusieurs variables, **même verrou pour lire et écrire**), `ConcurrentHashMap` avec ses opérations atomiques (`merge`, `compute`, `putIfAbsent`, `remove`). Le mieux : des objets **immuables**.
-- 🔒 **TOCTOU** : « vérifier puis agir » sur un état partagé est une faille. La vérification et l'action doivent former **une seule opération atomique** (`remove`, `putIfAbsent`, `compute`, `CREATE_NEW`, contrainte SQL), ou être sous un verrou que **tous** les accès prennent.
+- Corrections : `AtomicInteger` (une variable), `ConcurrentHashMap` avec ses opérations atomiques (`merge`, `compute`, `putIfAbsent`, `remove`). Le mieux : des objets **immuables**. 🔵 Pour plusieurs variables à garder cohérentes : `synchronized`, avec **le même verrou pour lire et écrire**.
+- 🔒 **TOCTOU** : « vérifier puis agir » sur un état partagé est une faille. La vérification et l'action doivent former **une seule opération atomique** (`remove`, `putIfAbsent`, `compute`, `CREATE_NEW`, contrainte en base), ou être sous un verrou que **tous** les accès prennent.
 
-**JDBC**
+**JDBC et injection SQL** : support de la séance 3, §5.
 
-- `Connection`, `PreparedStatement`, `ResultSet` : toujours en **try-with-resources**.
-- Le SQL dans des **text blocks**, les valeurs dans des **`?`**, le mapping dans un **repository** qui renvoie des objets (`Optional` pour une recherche par identifiant).
-- 🔒 **Injection SQL** : jamais de concaténation d'une valeur dans du SQL. `PreparedStatement` pour les valeurs ; **liste blanche** pour les noms de colonnes.
-- 🔒 **Secrets** hors du code (variables d'environnement, gestionnaire de secrets) ; compte applicatif au **moindre privilège**.
-
-**Pour les curieux** : transactions (`setAutoCommit(false)`, `commit`, `rollback`), PBKDF2 avec sel et `MessageDigest.isEqual`, HKDF pour dériver des clés (jamais pour des mots de passe), scoped values, deadlocks, et jamais de désérialisation Java sur des données non fiables.
+**Pour les curieux** : PBKDF2 avec sel et `MessageDigest.isEqual`, HKDF pour dériver des clés (jamais pour des mots de passe), scoped values, deadlocks, et jamais de désérialisation Java sur des données non fiables. Pour trouver une lenteur ou une fuite mémoire : **mesurer**, avec VisualVM (*Monitor*, *Sampler*, *Heap Dump*), et ne jamais deviner.
 
 ---
 
@@ -1855,14 +1359,13 @@ On peut aussi définir le filtre pour toute la JVM, sans toucher au code : `java
   - JEP 506, *Scoped Values* : https://openjdk.org/jeps/506
   - Javadoc `ConcurrentHashMap` (Java 25) : https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html
   - Livre de référence : Brian Goetz et al., *Java Concurrency in Practice*.
-- **JDBC**
-  - Tutoriel JDBC d'Oracle : https://docs.oracle.com/javase/tutorial/jdbc/
-  - Javadoc `java.sql` (Java 25) : https://docs.oracle.com/en/java/javase/25/docs/api/java.sql/java/sql/package-summary.html
-  - H2 : https://h2database.com
 - **Sécurité**
-  - OWASP, *SQL Injection Prevention Cheat Sheet* : https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html
   - OWASP, *Password Storage Cheat Sheet* : https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
   - OWASP, *Deserialization Cheat Sheet* : https://cheatsheetseries.owasp.org/cheatsheets/Deserialization_Cheat_Sheet.html
-  - CWE-367 (TOCTOU), CWE-89 (injection SQL), CWE-502 (désérialisation) : https://cwe.mitre.org
+  - CWE-367 (TOCTOU), CWE-502 (désérialisation) : https://cwe.mitre.org
   - JEP 510, *Key Derivation Function API* : https://openjdk.org/jeps/510
   - SEI CERT Oracle Coding Standard for Java, chapitres VNA (visibilité et atomicité) et LCK (verrous) : https://wiki.sei.cmu.edu/confluence/display/java
+- **Observer la JVM**
+  - VisualVM : https://visualvm.github.io
+  - JDK Mission Control : https://www.oracle.com/java/technologies/jdk-mission-control.html
+  - `jcmd` (Java 25) : https://docs.oracle.com/en/java/javase/25/docs/specs/man/jcmd.html
