@@ -62,6 +62,6 @@ class UrlsIsValidTest {
 
     @Test
     void anUrlWithALineBreakIsRefused() {
-        assertFalse(Urls.isValid("https://foodfast.fr/ab"));
+        assertFalse(Urls.isValid("https://foodfast.fr/a\nb"));
     }
 }
