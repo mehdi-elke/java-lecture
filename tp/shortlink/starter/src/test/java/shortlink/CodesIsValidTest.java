@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** §1 Codes.isValid. */
-@Disabled("§1 : supprimez cette ligne quand vous commencez l'exercice")
 class CodesIsValidTest {
 
     @Test
@@ -40,5 +39,9 @@ class CodesIsValidTest {
         assertFalse(Codes.isValid("abcd\n"));
     }
 
-    // Écrivez ici au moins un test à vous
+    @Test
+    void aCodeWithASpaceOrASlashIsRefused() {
+        assertFalse(Codes.isValid("ab cd"));
+        assertFalse(Codes.isValid("../ab"));
+    }
 }

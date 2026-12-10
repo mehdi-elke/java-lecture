@@ -1,13 +1,11 @@
 package shortlink;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /** §6 🔵 🔒 Codes.decode. */
-@Disabled("§6 : supprimez cette ligne quand vous commencez l'exercice")
 class CodesDecodeTest {
 
     @Test
@@ -35,5 +33,8 @@ class CodesDecodeTest {
         assertThrows(IllegalArgumentException.class, () -> Codes.decode("ZZZZZZZZZZZZ"));
     }
 
-    // Écrivez ici au moins un test à vous
+    @Test
+    void decodeOfOneZeroZeroIsTheBaseSquared() {
+        assertEquals(62 * 62, Codes.decode("100"));
+    }
 }

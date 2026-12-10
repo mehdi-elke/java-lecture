@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /** §3 Codes.encode. */
-@Disabled("§3 : supprimez cette ligne quand vous commencez l'exercice")
 class CodesEncodeTest {
 
     @Test
@@ -45,4 +44,10 @@ class CodesEncodeTest {
     }
 
     // Écrivez ici au moins un test à vous
+
+    @Test
+    void negativeNumberMessage() {
+        assertEquals("nombre négatif", assertThrows(IllegalArgumentException.class, () -> Codes.encode(-1)).getMessage());
+    }
+
 }

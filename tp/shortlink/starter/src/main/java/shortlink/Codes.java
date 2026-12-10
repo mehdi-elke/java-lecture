@@ -1,5 +1,7 @@
 package shortlink;
 
+import java.security.SecureRandom;
+
 /**
  * Les codes courts : le « 4c92 » de https://sho.rt/4c92.
  *
@@ -13,6 +15,8 @@ public final class Codes {
     public static final int MIN_LENGTH = 4;
     public static final int MAX_LENGTH = 12;
 
+    private static final SecureRandom RANDOM = new SecureRandom();
+
     private Codes() {
     }
 
@@ -21,7 +25,16 @@ public final class Codes {
      * {@link #ALPHABET}. {@code null} n'est pas valide.
      */
     public static boolean isValid(String code) {
-        throw new UnsupportedOperationException("§1 : à écrire");
+        if (code == null || code.length() < MIN_LENGTH || code.length() > MAX_LENGTH) {
+            return false;
+        }
+        for (int i = 0; i < code.length(); i++) {
+            char c = code.charAt(i);
+            if (ALPHABET.indexOf(c) == -1) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -30,8 +43,21 @@ public final class Codes {
      *
      * @throws IllegalArgumentException si number est négatif
      */
+
+
     public static String encode(long number) {
-        throw new UnsupportedOperationException("§3 : à écrire");
+        if (number < 0) {
+            throw new IllegalArgumentException("nombre négatif");
+        }
+        if (number == 0) {
+            return "0";
+        }
+        StringBuilder code = new StringBuilder();
+        while (number > 0) {
+            code.append(ALPHABET.charAt((int) (number % 62)));
+            number /= 62;
+        }
+        return code.reverse().toString();
     }
 
     /**
@@ -41,7 +67,22 @@ public final class Codes {
      *         {@link #ALPHABET}, ou représente un nombre trop grand pour un long
      */
     public static long decode(String code) {
-        throw new UnsupportedOperationException("§6 : à écrire");
+        if (code == null || code.isEmpty()) {
+            throw new IllegalArgumentException("code vide");
+        }
+        long number = 0;
+        for (int i = 0; i < code.length(); i++) {
+            int value = ALPHABET.indexOf(code.charAt(i));
+            if (value == -1) {
+                throw new IllegalArgumentException("symbole inconnu");
+            }
+            try {
+                number = Math.addExact(Math.multiplyExact(number, 62L), value);
+            } catch (ArithmeticException e) {
+                throw new IllegalArgumentException("code trop grand");
+            }
+        }
+        return number;
     }
 
     /**
@@ -50,6 +91,13 @@ public final class Codes {
      * @throws IllegalArgumentException si length est hors de [MIN_LENGTH, MAX_LENGTH]
      */
     public static String random(int length) {
-        throw new UnsupportedOperationException("§7 : à écrire");
+        if (length < MIN_LENGTH || length > MAX_LENGTH) {
+            throw new IllegalArgumentException("longueur hors limites");
+        }
+        StringBuilder code = new StringBuilder();
+        for (int i = 0; i < length; i++) {
+            code.append(ALPHABET.charAt(RANDOM.nextInt(ALPHABET.length())));
+        }
+        return code.toString();
     }
 }
